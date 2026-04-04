@@ -1,0 +1,76 @@
+<nav class="bg-gradient-to-r from-blue-500/80 to-blue-700/80 backdrop-blur-md backdrop-saturate-150 text-white shadow-lg border-b border-white/20">
+  <div class="container mx-auto px-4">
+    <div class="flex items-center justify-between h-16">
+      <div class="flex items-center space-x-8">
+        <div class="flex flex-wrap items-center gap-2">
+          <img src="assets/logo.png" alt="TRE" style="width: 50px; height: 50px;">
+          <a routerLink="/home" class="text-m font-bold"></a>
+        </div>
+        <div class="hidden md:flex space-x-4">
+          <!-- <a routerLink="/registrations" routerLinkActive="bg-white/30 backdrop-blur-md" class="px-3 py-2 rounded-lg backdrop-blur-sm hover:bg-white/20 transition-all duration-300 shadow-lg hover:shadow-xl">Registrations</a> -->
+          <a routerLink="/home" routerLinkActive="bg-white/30 backdrop-blur-md" class="px-3 py-2 rounded-lg hover:bg-white/20 transition-all duration-300 hover:shadow-xl">Home</a>
+          <a routerLink="/activities" routerLinkActive="bg-white/30 backdrop-blur-md" class="px-3 py-2 rounded-lg hover:bg-white/20 transition-all duration-300 hover:shadow-xl">Activities</a>
+          <a routerLink="/contacts" routerLinkActive="bg-white/30 backdrop-blur-md" class="px-3 py-2 rounded-lg hover:bg-white/20 transition-all duration-300 hover:shadow-xl">Contacts</a>
+          @if (authService.isAuthenticated()) {
+            @if (authService.hasRole('staff') || authService.hasRole('admin')) {
+              <a routerLink="/students" routerLinkActive="bg-white/30 backdrop-blur-md" class="px-3 py-2 rounded-lg hover:bg-white/20 transition-all duration-300 hover:shadow-xl">Students</a>
+            }
+            <a routerLink="/attendance" routerLinkActive="bg-white/30 backdrop-blur-md" class="px-3 py-2 rounded-lg hover:bg-white/20 transition-all duration-300 hover:shadow-xl">Attendance</a>
+            <a routerLink="/logs" routerLinkActive="bg-white/30 backdrop-blur-md" class="px-3 py-2 rounded-lg hover:bg-white/20 transition-all duration-300 hover:shadow-xl">Activity Logs</a>
+            @if (authService.hasRole('admin')) {
+              <a routerLink="/registrations" routerLinkActive="bg-white/30 backdrop-blur-md" class="px-3 py-2 rounded-lg hover:bg-white/20 transition-all duration-300 hover:shadow-xl">Registrations</a>
+            }
+            @if (authService.hasRole('staff') || authService.hasRole('admin')) {
+              <!-- <div class="relative staff-menu-container">
+                <button
+                  (click)="toggleStaffMenu()"
+                  [class.bg-pink-600]="staffMenuOpen"
+                  class="px-3 py-2 rounded hover:bg-pink-600 transition flex items-center space-x-1"
+                >
+                  <span>Staff Actions</span>
+                  <span class="text-xs">{{ staffMenuOpen ? '▲' : '▼' }}</span>
+                </button>
+                @if (staffMenuOpen) {
+                  <div class="absolute top-full left-0 mt-1 bg-gradient-to-br from-white to-pink-50 rounded-lg py-2 min-w-[200px] z-50 border-2 border-pink-300">
+                    <a
+                      routerLink="/attendance/record"
+                      (click)="closeStaffMenu()"
+                      class="block px-4 py-2 text-purple-700 hover:bg-pink-200 hover:text-pink-800 transition font-medium"
+                    >
+                      📝 Record Attendance
+                    </a>
+                    <a
+                      routerLink="/activities/create"
+                      (click)="closeStaffMenu()"
+                      class="block px-4 py-2 text-purple-700 hover:bg-pink-200 hover:text-pink-800 transition font-medium"
+                    >
+                      ✨ Create Activity
+                    </a>
+                  </div>
+                }
+              </div> -->
+            }
+          }
+        </div>
+      </div>
+      <div class="flex items-center space-x-4">
+        @if (authService.isAuthenticated()) {
+          <span class="text-sm px-3 py-1 rounded-lg">Welcome, {{ authService.getCurrentUser()?.name }}</span>
+          <button (click)="logout()" class="bg-white/20 backdrop-blur-md hover:bg-white/30 px-4 py-2 rounded-lg transition-all duration-300 shadow-lg hover:shadow-xl">Logout</button>
+        } @else {
+          <a routerLink="/auth" class="bg-white/20 backdrop-blur-md hover:bg-white/30 px-4 py-2 rounded-lg transition-all duration-300 shadow-lg hover:shadow-xl">Login</a>
+        }
+      </div>
+    </div>
+  </div>
+</nav>
+
+<main class="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-blue-50">
+  <router-outlet />
+</main>
+
+<footer class="bg-gradient-to-r from-blue-600 to-blue-800 text-white py-8 mt-12">
+  <div class="container mx-auto px-4 text-center">
+    <p>&copy; 2026 Taska Rebung Emas. All rights reserved.</p>
+  </div>
+</footer>

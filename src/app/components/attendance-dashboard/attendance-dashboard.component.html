@@ -1,0 +1,110 @@
+<div class="container mx-auto px-4 py-12">
+  <div class="flex justify-between items-center mb-8">
+    <h1 class="text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-blue-800">Attendance Dashboard</h1>
+    @if (authService.hasRole('staff') || authService.hasRole('admin')) {
+      <a routerLink="/attendance/record" class="bg-gradient-to-r from-blue-500 to-blue-800 hover:from-blue-600 hover:to-blue-800 text-white font-semibold px-6 py-3 rounded-lg transition shadow-lg">
+        + Record Attendance
+      </a>
+    }
+  </div>
+  
+  <div class="bg-gradient-to-br from-white to-blue-50 rounded-lg shadow-md p-6 mb-8 border-2 border-blue-200">
+    <label class="block text-indigo-700 font-semibold mb-2">Select Date</label>
+    <input
+      type="date"
+      [value]="selectedDate.toISOString().split('T')[0]"
+      (change)="onDateChange($event)"
+      class="px-4 py-2 border-2 border-blue-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+    />
+  </div>
+
+  @if (loading) {
+    <div class="text-center py-12">
+      <div class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      <p class="mt-4 text-indigo-700">Loading attendance...</p>
+    </div>
+  } @else {
+    <div class="bg-gradient-to-br from-white to-blue-50 rounded-lg shadow-md overflow-hidden border-2 border-blue-200">
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-blue-200">
+          <thead class="bg-gradient-to-r from-blue-200 to-blue-200">
+            <tr>
+              <th class="px-6 py-3 text-left text-xs font-medium text-indigo-800 uppercase tracking-wider">Child</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-indigo-800 uppercase tracking-wider">Status</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-indigo-800 uppercase tracking-wider">Check In</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-indigo-800 uppercase tracking-wider">Check Out</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-indigo-800 uppercase tracking-wider">Notes</th>
+            </tr>
+          </thead>
+          <tbody class="bg-white divide-y divide-blue-100">
+            @for (child of children; track child.id) {
+              <tr class="hover:bg-blue-50">
+                <td class="px-6 py-4 whitespace-nowrap">
+                  <div class="flex items-center">
+                    <div class="h-10 w-10 rounded-full bg-gradient-to-br from-blue-400 to-blue-400 flex items-center justify-center text-white font-semibold">
+                      {{ child.name.charAt(0) }}
+                    </div>
+                    <div class="ml-4">
+                      <div class="text-sm font-medium text-indigo-800">{{ child.name }}</div>
+                      <div class="text-sm text-indigo-600">{{ child.parentName }}</div>
+                    </div>
+                  </div>
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap">
+                  @if (getAttendanceForChild(child.id)) {
+                    <span [class]="'px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ' + getStatusColor(getAttendanceForChild(child.id)!.status)">
+                      {{ getAttendanceForChild(child.id)!.status | titlecase }}
+                    </span>
+                  } @else {
+                    <span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-200 text-blue-800">
+                      Not Recorded
+                    </span>
+                  }
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-indigo-600">
+                  {{ getAttendanceForChild(child.id)?.checkInTime ? formatTime(getAttendanceForChild(child.id)!.checkInTime!) : '-' }}
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-indigo-600">
+                  {{ getAttendanceForChild(child.id)?.checkOutTime ? formatTime(getAttendanceForChild(child.id)!.checkOutTime!) : '-' }}
+                </td>
+                <td class="px-6 py-4 text-sm text-indigo-600">
+                  {{ getAttendanceForChild(child.id)?.notes || '-' }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="mt-8 bg-gradient-to-br from-indigo-100 to-blue-100 rounded-lg p-6 border-2 border-indigo-300">
+      <h3 class="text-lg font-semibold text-indigo-800 mb-4">Summary for {{ formatDate(selectedDate) }}</h3>
+      <div class="grid md:grid-cols-4 gap-4">
+        <div class="bg-white p-4 rounded-lg text-center border-2 border-green-300 shadow-md">
+          <div class="text-2xl font-bold text-green-600">
+            {{ getPresentCount() }}
+          </div>
+          <div class="text-sm text-green-700 font-semibold">Present</div>
+        </div>
+        <div class="bg-white p-4 rounded-lg text-center border-2 border-blue-300 shadow-md">
+          <div class="text-2xl font-bold text-blue-600">
+            {{ getAbsentCount() }}
+          </div>
+          <div class="text-sm text-blue-600 font-semibold">Absent</div>
+        </div>
+        <div class="bg-white p-4 rounded-lg text-center border-2 border-yellow-300 shadow-md">
+          <div class="text-2xl font-bold text-yellow-600">
+            {{ getLateCount() }}
+          </div>
+          <div class="text-sm text-yellow-700 font-semibold">Late</div>
+        </div>
+        <div class="bg-white p-4 rounded-lg text-center border-2 border-blue-300 shadow-md">
+          <div class="text-2xl font-bold text-blue-600">
+            {{ getEarlyCount() }}
+          </div>
+          <div class="text-sm text-blue-700 font-semibold">Early Pickup</div>
+        </div>
+      </div>
+    </div>
+  }
+</div>

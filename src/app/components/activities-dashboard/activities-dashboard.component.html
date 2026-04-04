@@ -1,0 +1,44 @@
+<div class="container mx-auto px-4 py-12">
+  <div class="mb-8">
+    <div class="flex justify-between items-center mb-4">
+      <h1 class="text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-blue-800">Our Activities</h1>
+      @if (authService.hasRole('staff') || authService.hasRole('admin')) {
+        <a routerLink="/activities/create" class="bg-gradient-to-r from-blue-500 to-blue-800 hover:from-blue-600 hover:to-blue-800 text-white font-semibold px-6 py-3 rounded-lg transition shadow-lg whitespace-nowrap">
+          + Create Activity
+        </a>
+      }
+    </div>
+    <p class="text-indigo-700 max-w-2xl">
+      Explore the exciting activities we offer to help your child learn, grow, and have fun!
+    </p>
+  </div>
+
+  @if (loading) {
+    <div class="text-center py-12">
+      <div class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      <p class="mt-4 text-indigo-700">Loading activities...</p>
+    </div>
+  } @else {
+    <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+      @for (activity of activities; track activity.id) {
+        <div class="bg-gradient-to-br from-white to-blue-50 rounded-lg shadow-md overflow-hidden hover:shadow-xl transition border-2 border-blue-200 hover:border-blue-400">
+          @if (activity.imageUrl) {
+            <div class="h-48 bg-gradient-to-br from-blue-200 to-blue-200 overflow-hidden">
+              <img [src]="activity.imageUrl" [alt]="activity.title" class="w-full h-full object-cover">
+            </div>
+          }
+          <div class="p-6">
+            <div class="flex items-center justify-between mb-3">
+              <span [class]="'px-3 py-1 rounded-full text-xs font-semibold ' + getCategoryColor(activity.category)">
+                {{ activity.category | titlecase }}
+              </span>
+              <span class="text-sm text-indigo-600">{{ formatDate(activity.date) }}</span>
+            </div>
+            <h3 class="text-xl font-bold text-blue-700 mb-2">{{ activity.title }}</h3>
+            <p class="text-indigo-700">{{ activity.description }}</p>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>
