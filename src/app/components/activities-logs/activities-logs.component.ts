@@ -1,73 +1,56 @@
-import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, inject } from '@angular/core';
+import { DatePipe, TitleCasePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ActivitiesService, ActivityLog } from '../../services/activities.service';
-import { AuthService } from '../../services/auth.service';
+import { ActivityAction, ActivityLog } from '../../models/activity';
+import { ActivitiesService } from '../../services/activities.service';
+import { getErrorMessage } from '../../utils/api-error';
 
+/** Shows admins who created, updated and deleted each activity. */
 @Component({
   selector: 'app-activities-logs',
-  imports: [CommonModule, FormsModule],
+  imports: [DatePipe, TitleCasePipe, FormsModule],
   templateUrl: './activities-logs.component.html',
   styleUrl: './activities-logs.component.css'
 })
 export class ActivitiesLogsComponent implements OnInit {
-  logs: ActivityLog[] = [];
-  filteredLogs: ActivityLog[] = [];
-  loading = true;
-  filterBy = 'all';
+  private activitiesService = inject(ActivitiesService);
 
-  constructor(
-    private activitiesService: ActivitiesService,
-    public authService: AuthService
-  ) {}
+  logs: ActivityLog[] = [];
+  page = 1;
+  lastPage = 1;
+  total = 0;
+  action: ActivityAction | null = null;
+  loading = true;
+  loadError = '';
 
   ngOnInit() {
-    this.loadLogs();
+    this.loadLogs(1);
   }
 
-  loadLogs() {
+  loadLogs(page: number) {
     this.loading = true;
-    const user = this.authService.getCurrentUser();
-    
-    if (user?.role === 'parent') {
-      // For parents, show logs for their children only
-      // In a real app, you'd filter by parent's children
-      this.activitiesService.getActivityLogs().subscribe(logs => {
-        this.logs = logs;
-        this.applyFilter();
+    this.loadError = '';
+    this.activitiesService.getActivityLogs(page, this.action).subscribe({
+      next: (result) => {
+        this.logs = result.data;
+        this.page = result.current_page;
+        this.lastPage = result.last_page;
+        this.total = result.total;
         this.loading = false;
-      });
-    } else {
-      // For staff/admin, show all logs
-      this.activitiesService.getActivityLogs().subscribe(logs => {
-        this.logs = logs;
-        this.applyFilter();
+      },
+      error: (err) => {
+        this.loadError = getErrorMessage(err, 'Could not load the activity log.');
         this.loading = false;
-      });
-    }
-  }
-
-  applyFilter() {
-    if (this.filterBy === 'all') {
-      this.filteredLogs = this.logs;
-    } else {
-      this.filteredLogs = this.logs.filter(log => 
-        log.activityId === this.filterBy
-      );
-    }
-  }
-
-  onFilterChange() {
-    this.applyFilter();
-  }
-
-  formatDate(date: Date): string {
-    return new Date(date).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
+      },
     });
+  }
+
+  getActionColor(action: ActivityAction): string {
+    const colors: Record<ActivityAction, string> = {
+      created: 'bg-green-200 text-green-900',
+      updated: 'bg-blue-200 text-blue-900',
+      deleted: 'bg-red-200 text-red-900',
+    };
+    return colors[action];
   }
 }

@@ -5,9 +5,9 @@ A modern nursery management website built with Angular v19 and TailwindCSS.
 ## Features
 
 1. **Home Page** - Welcome page with information about the nursery
-2. **Public Activities Dashboard** - View all available activities (accessible to everyone)
+2. **Activities Dashboard** - View activities and their images (requires authentication); teachers and admins manage them
 3. **Attendance Dashboard** - Monitor client attendance (requires authentication)
-4. **Activity Logs** - View activity logs for children (for authenticated users and parents)
+4. **Activity Logs** - See who created, updated or deleted activities (admin)
 5. **Parent Registration Form** - Form for new parents to register their children
 6. **Authentication** - Login/Register system with role-based access
 7. **Contacts** - Contact information and team details
@@ -49,15 +49,16 @@ npm run build
 
 The build artifacts will be stored in the `dist/` directory.
 
-## Demo Accounts
+## Backend API
 
-For testing purposes, you can use these demo accounts:
+The app talks to the Laravel backend in the `kindergarten-app` project. The backend address is `baseUrl` in:
 
-- **Admin**: admin@nursery.com / password
-- **Staff**: staff@nursery.com / password
-- **Parent**: parent@example.com / password
+- `src/environments/environment.development.ts` - used by `npm start`: the app at `http://localhost:4200` calls the backend at `http://localhost:80`
+- `src/environments/environment.ts` - used by production builds: empty, meaning the backend is on the same host as the site
 
-Or register a new account with any email and password "password".
+The backend only accepts browser requests from `http://localhost:4200` (see its `config/cors.php`).
+
+Register a parent account on the Login page. An admin adds the other accounts on the Users page and gives each user their password. Create the first admin in the backend project with `php artisan user:create-admin`.
 
 ## Project Structure
 
@@ -65,19 +66,27 @@ Or register a new account with any email and password "password".
 src/
 ├── app/
 │   ├── components/
-│   │   ├── activities-dashboard/    # Public activities view
+│   │   ├── activities-dashboard/    # Activities list (authenticated)
 │   │   ├── attendance-dashboard/     # Attendance monitoring (authenticated)
-│   │   ├── activities-logs/          # Activity logs (authenticated)
+│   │   ├── activities-logs/          # Who changed which activity (admin)
 │   │   ├── auth/                      # Login/Register
 │   │   ├── contacts/                  # Contact information
 │   │   ├── home/                      # Home page
-│   │   └── parent-registration/       # Registration form
+│   │   ├── parent-registration/       # Registration form
+│   │   ├── parents/                   # Parent management and linked children (admin)
+│   │   ├── students/                  # Student management (teacher, admin)
+│   │   └── users/                     # User management (admin)
 │   ├── guards/
-│   │   └── auth.guard.ts              # Route protection
+│   │   └── auth.guard.ts              # Login and role protection
+│   ├── interceptors/
+│   │   └── auth.interceptor.ts        # Bearer token, 401/403 handling
+│   ├── models/                        # API request and response types
 │   ├── services/
-│   │   ├── activities.service.ts      # Activities data service
-│   │   ├── attendance.service.ts     # Attendance data service
-│   │   └── auth.service.ts            # Authentication service
+│   │   ├── activities.service.ts      # Activities and activity log API
+│   │   ├── attendance.service.ts     # Attendance API
+│   │   ├── auth.service.ts            # Login, register, logout, session
+│   │   ├── student.service.ts         # Student API
+│   │   └── user.service.ts            # User API
 │   ├── app.component.ts              # Main app component
 │   └── app.routes.ts                  # Application routes
 ```
@@ -93,12 +102,15 @@ src/
 
 ### Authentication
 - Login/Register functionality
-- Role-based access control (Admin, Staff, Parent)
+- Role-based access control (Admin, Teacher, Parent)
 - Protected routes using guards
-- Session management with localStorage
+- Every user can change their own password, which logs out their other devices
+- Session kept in sessionStorage, so closing the tab logs you out
 
 ### Activities Dashboard
-- Public view of all nursery activities
+- Visible to admins, teachers and parents after login
+- Admins and teachers create activities with up to 10 images
+- Teachers edit and delete their own activities, admins any activity
 - Activity categories (Art, Music, Sports, Learning, Outdoor)
 - Activity descriptions and dates
 
@@ -109,10 +121,9 @@ src/
 - Summary statistics
 
 ### Activity Logs
-- View activity participation logs
-- Filter by activity type
-- Notes and photos (when available)
-- Role-based filtering (parents see their children's logs)
+- Admins see who created, updated or deleted each activity, and when
+- Filter by action
+- Entries are kept after the activity or the user is deleted
 
 ### Parent Registration
 - Comprehensive registration form
@@ -122,10 +133,9 @@ src/
 
 ## Notes
 
-- This is a demo application with mock data
-- Authentication is simplified for demonstration
-- Data is stored in-memory (not persisted)
-- In a production environment, you would connect to a backend API
+- Login, registration, students, parents, users, activities, activity logs and attendance are stored by the backend
+- A student has one attendance record per day: recording the same day again replaces it
+- Child registrations are sample data held in memory: the backend has no API for them yet
 
 ## License
 

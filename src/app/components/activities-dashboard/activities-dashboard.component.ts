@@ -1,48 +1,83 @@
-import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, inject } from '@angular/core';
+import { DatePipe, TitleCasePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { ActivitiesService, Activity } from '../../services/activities.service';
+import { Activity } from '../../models/activity';
+import { ActivitiesService } from '../../services/activities.service';
 import { AuthService } from '../../services/auth.service';
+import { NotificationService } from '../../services/notification.service';
+import { getCategoryStyle } from '../../utils/activity-category';
+import { getErrorMessage } from '../../utils/api-error';
+import { ActivityDetailsComponent } from '../activity-details/activity-details.component';
 
 @Component({
   selector: 'app-activities-dashboard',
-  imports: [CommonModule, RouterLink],
+  imports: [DatePipe, TitleCasePipe, RouterLink, ActivityDetailsComponent],
   templateUrl: './activities-dashboard.component.html',
   styleUrl: './activities-dashboard.component.css'
 })
 export class ActivitiesDashboardComponent implements OnInit {
+  private activitiesService = inject(ActivitiesService);
+  private notifications = inject(NotificationService);
+  authService = inject(AuthService);
+  getCategoryStyle = getCategoryStyle;
+
   activities: Activity[] = [];
   loading = true;
+  loadError = '';
 
-  constructor(
-    private activitiesService: ActivitiesService,
-    public authService: AuthService
-  ) {}
+  detailsTarget: Activity | null = null;
+
+  deleteTarget: Activity | null = null;
+  deleting = false;
+  deleteError = '';
 
   ngOnInit() {
-    this.activitiesService.getPublicActivities().subscribe(activities => {
-      this.activities = activities;
-      this.loading = false;
+    this.loadActivities();
+  }
+
+  loadActivities() {
+    this.loading = true;
+    this.loadError = '';
+    this.activitiesService.getActivities().subscribe({
+      next: (activities) => {
+        this.activities = activities;
+        this.loading = false;
+      },
+      error: (err) => {
+        this.loadError = getErrorMessage(err, 'Could not load activities.');
+        this.loading = false;
+      },
     });
   }
 
-  getCategoryColor(category: string): string {
-    const colors: { [key: string]: string } = {
-      art: 'bg-blue-300 text-blue-900',
-      music: 'bg-indigo-300 text-indigo-900',
-      sports: 'bg-green-300 text-green-900',
-      learning: 'bg-blue-300 text-blue-900',
-      outdoor: 'bg-yellow-300 text-yellow-900'
-    };
-    return colors[category] || 'bg-blue-300 text-blue-900';
+  askDelete(activity: Activity) {
+    this.deleteError = '';
+    this.deleteTarget = activity;
   }
 
-  formatDate(date: Date): string {
-    return new Date(date).toLocaleDateString('en-US', {
-      weekday: 'long',
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric'
+  cancelDelete() {
+    if (!this.deleting) {
+      this.deleteTarget = null;
+    }
+  }
+
+  confirmDelete() {
+    if (!this.deleteTarget) {
+      return;
+    }
+    this.deleting = true;
+    this.deleteError = '';
+    this.activitiesService.deleteActivity(this.deleteTarget.id).subscribe({
+      next: () => {
+        this.deleting = false;
+        this.deleteTarget = null;
+        this.notifications.success('Activity deleted.');
+        this.loadActivities();
+      },
+      error: (err) => {
+        this.deleting = false;
+        this.deleteError = getErrorMessage(err, 'Could not delete the activity. Please try again.');
+      },
     });
   }
 }

@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard } from './guards/auth.guard';
+import { authGuard, guestGuard, roleGuard } from './guards/auth.guard';
 import { HomeComponent } from './components/home/home.component';
 import { AuthComponent } from './components/auth/auth.component';
 import { ActivitiesDashboardComponent } from './components/activities-dashboard/activities-dashboard.component';
@@ -11,19 +11,26 @@ import { RecordAttendanceComponent } from './components/record-attendance/record
 import { CreateActivityComponent } from './components/create-activity/create-activity.component';
 import { ViewRegistrationsComponent } from './components/view-registrations/view-registrations.component';
 import { StudentsComponent } from './components/students/students.component';
+import { ParentsComponent } from './components/parents/parents.component';
+import { UsersComponent } from './components/users/users.component';
+import { ChangePasswordComponent } from './components/change-password/change-password.component';
 
 export const routes: Routes = [
   { path: '', component: HomeComponent },
   { path: 'home', component: HomeComponent },
-  { path: 'auth', component: AuthComponent },
-  { path: 'activities', component: ActivitiesDashboardComponent },
-  { path: 'activities/create', component: CreateActivityComponent, canActivate: [authGuard] },
-  { path: 'students', component: StudentsComponent, canActivate: [authGuard] },
+  { path: 'auth', component: AuthComponent, canActivate: [guestGuard] },
+  { path: 'password', component: ChangePasswordComponent, canActivate: [authGuard] },
+  { path: 'activities', component: ActivitiesDashboardComponent, canActivate: [authGuard] },
+  { path: 'activities/create', component: CreateActivityComponent, canActivate: [authGuard, roleGuard('teacher')] },
+  { path: 'activities/:id/edit', component: CreateActivityComponent, canActivate: [authGuard, roleGuard('teacher')] },
+  { path: 'students', component: StudentsComponent, canActivate: [authGuard, roleGuard('teacher')] },
+  { path: 'parents', component: ParentsComponent, canActivate: [authGuard, roleGuard('admin')] },
+  { path: 'users', component: UsersComponent, canActivate: [authGuard, roleGuard('admin')] },
   { path: 'attendance', component: AttendanceDashboardComponent, canActivate: [authGuard] },
-  { path: 'attendance/record', component: RecordAttendanceComponent, canActivate: [authGuard] },
-  { path: 'logs', component: ActivitiesLogsComponent, canActivate: [authGuard] },
+  { path: 'attendance/record', component: RecordAttendanceComponent, canActivate: [authGuard, roleGuard('teacher')] },
+  { path: 'logs', component: ActivitiesLogsComponent, canActivate: [authGuard, roleGuard('admin')] },
   { path: 'register', component: ParentRegistrationComponent },
-  { path: 'registrations', component: ViewRegistrationsComponent, canActivate: [authGuard] },
+  { path: 'registrations', component: ViewRegistrationsComponent, canActivate: [authGuard, roleGuard('admin')] },
   { path: 'contacts', component: ContactsComponent },
   { path: '**', redirectTo: '' }
 ];

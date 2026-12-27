@@ -1,9 +1,13 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { AttendanceService, AttendanceRecord, Child } from '../../services/attendance.service';
+import { Subscription } from 'rxjs';
+import { ATTENDANCE_STATUS_LABELS, Attendance, Child } from '../../models/attendance';
+import { AttendanceService } from '../../services/attendance.service';
 import { AuthService } from '../../services/auth.service';
+import { getErrorMessage } from '../../utils/api-error';
+import { parseDateInput, toDateInputValue } from '../../utils/date-input';
 
 @Component({
   selector: 'app-attendance-dashboard',
@@ -11,11 +15,15 @@ import { AuthService } from '../../services/auth.service';
   templateUrl: './attendance-dashboard.component.html',
   styleUrl: './attendance-dashboard.component.css'
 })
-export class AttendanceDashboardComponent implements OnInit {
+export class AttendanceDashboardComponent implements OnInit, OnDestroy {
   children: Child[] = [];
-  attendanceRecords: AttendanceRecord[] = [];
+  attendanceRecords: Attendance[] = [];
   selectedDate = new Date();
   loading = true;
+  error = '';
+  readonly toDateInputValue = toDateInputValue;
+  readonly statusLabels = ATTENDANCE_STATUS_LABELS;
+  private attendanceRequest?: Subscription;
 
   constructor(
     private attendanceService: AttendanceService,
@@ -26,29 +34,58 @@ export class AttendanceDashboardComponent implements OnInit {
     this.loadData();
   }
 
+  ngOnDestroy() {
+    this.attendanceRequest?.unsubscribe();
+  }
+
   loadData() {
     this.loading = true;
-    this.attendanceService.getAllChildren().subscribe(children => {
-      this.children = children;
-      this.loadAttendance();
+    this.error = '';
+    this.attendanceService.getAllChildren().subscribe({
+      next: children => {
+        this.children = children;
+        this.loadAttendance();
+      },
+      error: err => {
+        this.error = getErrorMessage(err, 'Could not load students.');
+        this.loading = false;
+      }
     });
   }
 
   loadAttendance() {
-    this.attendanceService.getAttendanceRecords(this.selectedDate).subscribe(records => {
-      this.attendanceRecords = records;
-      this.loading = false;
-    });
+    // A slow response for an earlier date must not replace the chosen one.
+    this.attendanceRequest?.unsubscribe();
+    this.loading = true;
+    this.error = '';
+    this.attendanceRequest = this.attendanceService
+      .getAttendances(toDateInputValue(this.selectedDate))
+      .subscribe({
+        next: records => {
+          this.attendanceRecords = records;
+          this.loading = false;
+        },
+        error: err => {
+          this.error = getErrorMessage(err, 'Could not load attendance.');
+          this.loading = false;
+        }
+      });
   }
 
   onDateChange(event: Event) {
     const target = event.target as HTMLInputElement;
-    this.selectedDate = new Date(target.value);
+    const date = parseDateInput(target.value);
+    if (!date) {
+      // A date is required, so a cleared picker goes back to the current one.
+      target.value = toDateInputValue(this.selectedDate);
+      return;
+    }
+    this.selectedDate = date;
     this.loadAttendance();
   }
 
-  getAttendanceForChild(childId: string): AttendanceRecord | undefined {
-    return this.attendanceRecords.find(r => r.childId === childId);
+  getAttendanceForChild(childId: number): Attendance | undefined {
+    return this.attendanceRecords.find(r => r.student_id === childId);
   }
 
   getStatusColor(status: string): string {
@@ -61,9 +98,10 @@ export class AttendanceDashboardComponent implements OnInit {
     return colors[status] || 'bg-blue-300 text-blue-900';
   }
 
-  formatTime(date?: Date): string {
-    if (!date) return '-';
-    return new Date(date).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+  /** Shows HH:MM as, for example, 08:05 AM. */
+  formatTime(time?: string | null): string {
+    if (!time) return '-';
+    return new Date(`2000-01-01T${time}`).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
   }
 
   formatDate(date: Date): string {

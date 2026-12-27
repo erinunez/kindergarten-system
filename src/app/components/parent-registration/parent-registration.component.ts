@@ -2,7 +2,6 @@ import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { AttendanceService } from '../../services/attendance.service';
 import { RegistrationService } from '../../services/registration.service';
 
 @Component({
@@ -30,7 +29,6 @@ export class ParentRegistrationComponent {
   error = '';
 
   constructor(
-    private attendanceService: AttendanceService,
     private registrationService: RegistrationService,
     private router: Router
   ) {}

@@ -1,133 +1,90 @@
-import { Injectable } from '@angular/core';
-import { Observable, of } from 'rxjs';
-
-export interface Activity {
-  id: string;
-  title: string;
-  description: string;
-  date: Date;
-  category: 'art' | 'music' | 'sports' | 'learning' | 'outdoor';
-  imageUrl?: string;
-}
-
-export interface ActivityLog {
-  id: string;
-  childName: string;
-  activityId: string;
-  activityTitle: string;
-  date: Date;
-  notes: string;
-  photos?: string[];
-}
+import { Injectable, inject } from '@angular/core';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Observable, forkJoin, map, switchMap } from 'rxjs';
+import { environment } from '../../environments/environment';
+import { Activity, ActivityAction, ActivityImage, ActivityLog, ActivityRequest } from '../models/activity';
+import { MessageResponse, Page, UpdateResponse } from '../models/api';
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class ActivitiesService {
-  private activities: Activity[] = [
-    {
-      id: '1',
-      title: 'Art & Craft Session',
-      description: 'Children will create beautiful artwork using various materials and colors.',
-      date: new Date('2024-01-20'),
-      category: 'art',
-      imageUrl: 'https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9?w=400'
-    },
-    {
-      id: '2',
-      title: 'Music & Movement',
-      description: 'Fun music activities to help children develop rhythm and coordination.',
-      date: new Date('2024-01-22'),
-      category: 'music',
-      imageUrl: 'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=400'
-    },
-    {
-      id: '3',
-      title: 'Outdoor Play',
-      description: 'Physical activities and games in our safe outdoor playground.',
-      date: new Date('2024-01-25'),
-      category: 'outdoor',
-      imageUrl: 'https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9?w=400'
-    },
-    {
-      id: '4',
-      title: 'Story Time',
-      description: 'Interactive storytelling session to enhance language and listening skills.',
-      date: new Date('2024-01-27'),
-      category: 'learning',
-      imageUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400'
-    },
-    {
-      id: '5',
-      title: 'Sports Day',
-      description: 'Fun sports activities and mini competitions for all children.',
-      date: new Date('2024-01-30'),
-      category: 'sports',
-      imageUrl: 'https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=400'
+  private http = inject(HttpClient);
+  private activitiesUrl = `${environment.apiUrl}/activities`;
+
+  getActivities(): Observable<Activity[]> {
+    return this.http
+      .get<Activity[]>(this.activitiesUrl)
+      .pipe(map((activities) => activities.map(withImageUrls)));
+  }
+
+  getActivity(id: number): Observable<Activity> {
+    return this.http.get<Activity>(`${this.activitiesUrl}/${id}`).pipe(map(withImageUrls));
+  }
+
+  /** Downloads the images' files, in the same order. Fails if any of them fails. */
+  getImageFiles(activityId: number, images: ActivityImage[]): Observable<Blob[]> {
+    // Image links expire, so ask for new ones in case the page was left open.
+    return this.getActivity(activityId).pipe(
+      switchMap((activity) =>
+        forkJoin(
+          images.map((image) => {
+            const latest = activity.images.find(({ id }) => id === image.id) ?? image;
+            return this.http.get(latest.url, { responseType: 'blob' });
+          }),
+        ),
+      ),
+    );
+  }
+
+  addActivity(activity: ActivityRequest, images: File[]): Observable<Activity> {
+    return this.http
+      .post<Activity>(this.activitiesUrl, toFormData(activity, images))
+      .pipe(map(withImageUrls));
+  }
+
+  updateActivity(
+    id: number,
+    activity: ActivityRequest,
+    newImages: File[],
+    removedImageIds: number[],
+  ): Observable<Activity> {
+    const body = toFormData(activity, newImages);
+    removedImageIds.forEach((imageId) => body.append('removed_image_ids[]', String(imageId)));
+    // PHP only reads uploaded files from POST, so Laravel is told it is a PUT.
+    body.append('_method', 'PUT');
+    return this.http
+      .post<UpdateResponse<Activity>>(`${this.activitiesUrl}/${id}`, body)
+      .pipe(map((response) => withImageUrls(response.data)));
+  }
+
+  deleteActivity(id: number): Observable<MessageResponse> {
+    return this.http.delete<MessageResponse>(`${this.activitiesUrl}/delete/${id}`);
+  }
+
+  getActivityLogs(page: number, action: ActivityAction | null): Observable<Page<ActivityLog>> {
+    let params = new HttpParams().set('page', page);
+    if (action) {
+      params = params.set('action', action);
     }
-  ];
-
-  private activityLogs: ActivityLog[] = [
-    {
-      id: '1',
-      childName: 'Emma Johnson',
-      activityId: '1',
-      activityTitle: 'Art & Craft Session',
-      date: new Date('2024-01-20'),
-      notes: 'Emma created a beautiful painting and showed great creativity.',
-      photos: []
-    },
-    {
-      id: '2',
-      childName: 'Liam Smith',
-      activityId: '2',
-      activityTitle: 'Music & Movement',
-      date: new Date('2024-01-22'),
-      notes: 'Liam participated enthusiastically in all music activities.',
-      photos: []
-    },
-    {
-      id: '3',
-      childName: 'Sophia Brown',
-      activityId: '3',
-      activityTitle: 'Outdoor Play',
-      date: new Date('2024-01-25'),
-      notes: 'Sophia enjoyed playing on the swings and made new friends.',
-      photos: []
-    }
-  ];
-
-  getPublicActivities(): Observable<Activity[]> {
-    return of(this.activities);
+    return this.http.get<Page<ActivityLog>>(`${environment.apiUrl}/activity-logs`, { params });
   }
+}
 
-  getActivityById(id: string): Observable<Activity | undefined> {
-    return of(this.activities.find(a => a.id === id));
-  }
+/** The API returns image links without its own address. */
+function withImageUrls(activity: Activity): Activity {
+  return {
+    ...activity,
+    images: activity.images.map((image) => ({
+      ...image,
+      url: `${environment.baseUrl}${image.url}`,
+    })),
+  };
+}
 
-  getActivityLogs(): Observable<ActivityLog[]> {
-    return of(this.activityLogs);
-  }
-
-  getActivityLogsByChild(childName: string): Observable<ActivityLog[]> {
-    return of(this.activityLogs.filter(log => log.childName === childName));
-  }
-
-  addActivityLog(log: Omit<ActivityLog, 'id'>): Observable<ActivityLog> {
-    const newLog: ActivityLog = {
-      ...log,
-      id: Date.now().toString()
-    };
-    this.activityLogs.push(newLog);
-    return of(newLog);
-  }
-
-  createActivity(activity: Omit<Activity, 'id'>): Observable<Activity> {
-    const newActivity: Activity = {
-      ...activity,
-      id: Date.now().toString()
-    };
-    this.activities.push(newActivity);
-    return of(newActivity);
-  }
+function toFormData(activity: ActivityRequest, images: File[]): FormData {
+  const body = new FormData();
+  Object.entries(activity).forEach(([field, value]) => body.append(field, value));
+  images.forEach((image) => body.append('images[]', image));
+  return body;
 }

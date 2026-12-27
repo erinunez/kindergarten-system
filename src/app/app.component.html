@@ -1,3 +1,23 @@
+<ng-template #navLinks>
+  <a routerLink="/home" routerLinkActive="bg-white/30 backdrop-blur-md" class="px-3 py-2 rounded-lg hover:bg-white/20 transition-all duration-300 hover:shadow-xl">Home</a>
+  @if (authService.isAuthenticated()) {
+    <a routerLink="/activities" routerLinkActive="bg-white/30 backdrop-blur-md" class="px-3 py-2 rounded-lg hover:bg-white/20 transition-all duration-300 hover:shadow-xl">Activities</a>
+  }
+  <a routerLink="/contacts" routerLinkActive="bg-white/30 backdrop-blur-md" class="px-3 py-2 rounded-lg hover:bg-white/20 transition-all duration-300 hover:shadow-xl">Contacts</a>
+  @if (authService.isAuthenticated()) {
+    @if (authService.hasRole('teacher')) {
+      <a routerLink="/students" routerLinkActive="bg-white/30 backdrop-blur-md" class="px-3 py-2 rounded-lg hover:bg-white/20 transition-all duration-300 hover:shadow-xl">Students</a>
+    }
+    <a routerLink="/attendance" routerLinkActive="bg-white/30 backdrop-blur-md" class="px-3 py-2 rounded-lg hover:bg-white/20 transition-all duration-300 hover:shadow-xl">Attendance</a>
+    @if (authService.hasRole('admin')) {
+      <a routerLink="/logs" routerLinkActive="bg-white/30 backdrop-blur-md" class="px-3 py-2 rounded-lg hover:bg-white/20 transition-all duration-300 hover:shadow-xl">Activity Logs</a>
+      <a routerLink="/registrations" routerLinkActive="bg-white/30 backdrop-blur-md" class="px-3 py-2 rounded-lg hover:bg-white/20 transition-all duration-300 hover:shadow-xl">Registrations</a>
+      <a routerLink="/parents" routerLinkActive="bg-white/30 backdrop-blur-md" class="px-3 py-2 rounded-lg hover:bg-white/20 transition-all duration-300 hover:shadow-xl">Parents</a>
+      <a routerLink="/users" routerLinkActive="bg-white/30 backdrop-blur-md" class="px-3 py-2 rounded-lg hover:bg-white/20 transition-all duration-300 hover:shadow-xl">Users</a>
+    }
+  }
+</ng-template>
+
 <nav class="bg-gradient-to-r from-blue-500/80 to-blue-700/80 backdrop-blur-md backdrop-saturate-150 text-white shadow-lg border-b border-white/20">
   <div class="container mx-auto px-4">
     <div class="flex items-center justify-between h-16">
@@ -6,64 +26,52 @@
           <img src="assets/logo.png" alt="TRE" style="width: 50px; height: 50px;">
           <a routerLink="/home" class="text-m font-bold"></a>
         </div>
-        <div class="hidden md:flex space-x-4">
-          <!-- <a routerLink="/registrations" routerLinkActive="bg-white/30 backdrop-blur-md" class="px-3 py-2 rounded-lg backdrop-blur-sm hover:bg-white/20 transition-all duration-300 shadow-lg hover:shadow-xl">Registrations</a> -->
-          <a routerLink="/home" routerLinkActive="bg-white/30 backdrop-blur-md" class="px-3 py-2 rounded-lg hover:bg-white/20 transition-all duration-300 hover:shadow-xl">Home</a>
-          <a routerLink="/activities" routerLinkActive="bg-white/30 backdrop-blur-md" class="px-3 py-2 rounded-lg hover:bg-white/20 transition-all duration-300 hover:shadow-xl">Activities</a>
-          <a routerLink="/contacts" routerLinkActive="bg-white/30 backdrop-blur-md" class="px-3 py-2 rounded-lg hover:bg-white/20 transition-all duration-300 hover:shadow-xl">Contacts</a>
-          @if (authService.isAuthenticated()) {
-            @if (authService.hasRole('staff') || authService.hasRole('admin')) {
-              <a routerLink="/students" routerLinkActive="bg-white/30 backdrop-blur-md" class="px-3 py-2 rounded-lg hover:bg-white/20 transition-all duration-300 hover:shadow-xl">Students</a>
-            }
-            <a routerLink="/attendance" routerLinkActive="bg-white/30 backdrop-blur-md" class="px-3 py-2 rounded-lg hover:bg-white/20 transition-all duration-300 hover:shadow-xl">Attendance</a>
-            <a routerLink="/logs" routerLinkActive="bg-white/30 backdrop-blur-md" class="px-3 py-2 rounded-lg hover:bg-white/20 transition-all duration-300 hover:shadow-xl">Activity Logs</a>
-            @if (authService.hasRole('admin')) {
-              <a routerLink="/registrations" routerLinkActive="bg-white/30 backdrop-blur-md" class="px-3 py-2 rounded-lg hover:bg-white/20 transition-all duration-300 hover:shadow-xl">Registrations</a>
-            }
-            @if (authService.hasRole('staff') || authService.hasRole('admin')) {
-              <!-- <div class="relative staff-menu-container">
-                <button
-                  (click)="toggleStaffMenu()"
-                  [class.bg-pink-600]="staffMenuOpen"
-                  class="px-3 py-2 rounded hover:bg-pink-600 transition flex items-center space-x-1"
-                >
-                  <span>Staff Actions</span>
-                  <span class="text-xs">{{ staffMenuOpen ? '▲' : '▼' }}</span>
-                </button>
-                @if (staffMenuOpen) {
-                  <div class="absolute top-full left-0 mt-1 bg-gradient-to-br from-white to-pink-50 rounded-lg py-2 min-w-[200px] z-50 border-2 border-pink-300">
-                    <a
-                      routerLink="/attendance/record"
-                      (click)="closeStaffMenu()"
-                      class="block px-4 py-2 text-purple-700 hover:bg-pink-200 hover:text-pink-800 transition font-medium"
-                    >
-                      📝 Record Attendance
-                    </a>
-                    <a
-                      routerLink="/activities/create"
-                      (click)="closeStaffMenu()"
-                      class="block px-4 py-2 text-purple-700 hover:bg-pink-200 hover:text-pink-800 transition font-medium"
-                    >
-                      ✨ Create Activity
-                    </a>
-                  </div>
-                }
-              </div> -->
-            }
-          }
+        <div class="hidden xl:flex space-x-1 whitespace-nowrap">
+          <ng-container [ngTemplateOutlet]="navLinks" />
         </div>
       </div>
       <div class="flex items-center space-x-4">
         @if (authService.isAuthenticated()) {
-          <span class="text-sm px-3 py-1 rounded-lg">Welcome, {{ authService.getCurrentUser()?.name }}</span>
+          <a routerLink="/password" class="hidden sm:block max-w-56 text-sm leading-tight text-right px-3 py-1 rounded-lg hover:bg-white/20 transition-all duration-300">
+            <span class="block truncate">Welcome, {{ authService.getCurrentUser()?.name }}</span>
+            <span class="block text-xs underline">Change password</span>
+          </a>
           <button (click)="logout()" class="bg-white/20 backdrop-blur-md hover:bg-white/30 px-4 py-2 rounded-lg transition-all duration-300 shadow-lg hover:shadow-xl">Logout</button>
         } @else {
           <a routerLink="/auth" class="bg-white/20 backdrop-blur-md hover:bg-white/30 px-4 py-2 rounded-lg transition-all duration-300 shadow-lg hover:shadow-xl">Login</a>
         }
+        <button
+          type="button"
+          (click)="toggleMenu()"
+          [attr.aria-expanded]="menuOpen"
+          aria-controls="mobile-menu"
+          aria-label="Menu"
+          class="xl:hidden px-3 py-2 rounded-lg hover:bg-white/20 transition-all duration-300 text-xl leading-none"
+        >
+          {{ menuOpen ? '✕' : '☰' }}
+        </button>
       </div>
     </div>
+    @if (menuOpen) {
+      <div id="mobile-menu" (click)="closeMenu()" class="xl:hidden flex flex-col gap-1 pb-4">
+        <ng-container [ngTemplateOutlet]="navLinks" />
+        @if (authService.isAuthenticated()) {
+          <a routerLink="/password" routerLinkActive="bg-white/30 backdrop-blur-md" class="sm:hidden px-3 py-2 rounded-lg hover:bg-white/20 transition-all duration-300 hover:shadow-xl">Change password</a>
+        }
+      </div>
+    }
   </div>
 </nav>
+
+@if (notifications.current(); as notification) {
+  <div
+    [class]="'fixed top-20 right-4 left-4 sm:left-auto sm:max-w-sm z-50 flex items-start gap-4 px-4 py-3 rounded-lg shadow-xl border-2 ' + (notification.type === 'success' ? 'bg-green-200 border-green-400 text-green-900' : 'bg-red-100 border-red-300 text-red-800')"
+    [attr.role]="notification.type === 'success' ? 'status' : 'alert'"
+  >
+    <span class="flex-1">{{ notification.message }}</span>
+    <button type="button" (click)="notifications.dismiss()" aria-label="Dismiss">✕</button>
+  </div>
+}
 
 <main class="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-blue-50">
   <router-outlet />

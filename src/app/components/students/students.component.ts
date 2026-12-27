@@ -1,178 +1,178 @@
-import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { AttendanceService, Child } from '../../services/attendance.service';
-
+import { Component, OnInit, inject } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Student, StudentRequest } from '../../models/student';
+import { NotificationService } from '../../services/notification.service';
 import { StudentService } from '../../services/student.service';
+import { applyFieldErrors, getErrorMessage } from '../../utils/api-error';
+import { FieldErrorComponent } from '../field-error/field-error.component';
 
 type FormMode = 'idle' | 'create' | 'edit';
 
 @Component({
   selector: 'app-students',
-  imports: [CommonModule, FormsModule],
+  imports: [DatePipe, FormsModule, ReactiveFormsModule, FieldErrorComponent],
   templateUrl: './students.component.html',
   styleUrl: './students.component.css',
 })
 export class StudentsComponent implements OnInit {
-  students: Child[] = [];
+  private fb = inject(FormBuilder).nonNullable;
+  private studentService = inject(StudentService);
+  private notifications = inject(NotificationService);
+
+  students: Student[] = [];
   loading = true;
+  loadError = '';
+
+  // The API returns every student at once, so filtering happens here.
+  search = '';
+  genderFilter = '';
+
   formMode: FormMode = 'idle';
-  editingId: string | null = null;
-  deleteConfirmId: string | null = null;
+  editingId: number | null = null;
+  saving = false;
   error = '';
 
-  form = {
-    name: '',
-    parentName: '',
-    parentEmail: '',
-    dateOfBirth: '',
-    photoUrl: '',
-  };
+  deleteTarget: Student | null = null;
+  deleting = false;
+  deleteError = '';
 
-  studentsList: any[] = [];
-  constructor(
-    private attendanceService: AttendanceService,
-    private student: StudentService,
-  ) {}
+  form = this.fb.group({
+    student_name: ['', [Validators.required, Validators.maxLength(255)]],
+    date_of_birth: ['', Validators.required],
+    gender: ['', Validators.required],
+    address: ['', Validators.maxLength(255)],
+    enrollment_date: [''],
+  });
 
   ngOnInit() {
     this.loadStudents();
-    this.student.getStudents().subscribe((data:any) => {
-      console.log('Students:', data);
-    });
-    // console.log(this.student.getStudents());
-    // console.log(this.studentsList);
   }
 
   loadStudents() {
     this.loading = true;
-    this.attendanceService.getAllChildren().subscribe((list) => {
-      this.students = list;
-      this.loading = false;
+    this.loadError = '';
+    this.studentService.getStudents().subscribe({
+      next: (students) => {
+        this.students = students;
+        this.loading = false;
+      },
+      error: (err) => {
+        this.loadError = getErrorMessage(err, 'Could not load students.');
+        this.loading = false;
+      },
     });
+  }
+
+  get filteredStudents(): Student[] {
+    const term = this.search.trim().toLowerCase();
+    return this.students.filter(
+      (s) =>
+        (!this.genderFilter || s.gender === this.genderFilter) &&
+        [s.student_name, s.address, ...s.parent.map((p) => p.name)].some((value) =>
+          (value ?? '').toLowerCase().includes(term),
+        ),
+    );
+  }
+
+  /** The API accepts any text for gender, so include values already in use. */
+  get genders(): string[] {
+    return [...new Set(['Male', 'Female', ...this.students.map((s) => s.gender)])];
+  }
+
+  parentNames(student: Student): string {
+    return student.parent.map((p) => p.name).join(', ');
   }
 
   openCreate() {
     this.error = '';
     this.formMode = 'create';
-    this.editingId = null;
-    this.resetForm();
+    this.form.reset();
   }
 
-  openEdit(student: Child) {
+  openEdit(student: Student) {
     this.error = '';
     this.formMode = 'edit';
     this.editingId = student.id;
-    this.form = {
-      name: student.name,
-      parentName: student.parentName,
-      parentEmail: student.parentEmail,
-      dateOfBirth: this.toInputDate(student.dateOfBirth),
-      photoUrl: student.photoUrl ?? '',
-    };
+    this.form.reset({
+      student_name: student.student_name,
+      date_of_birth: student.date_of_birth,
+      gender: student.gender,
+      address: student.address ?? '',
+      enrollment_date: student.enrollment_date ?? '',
+    });
   }
 
   cancelForm() {
     this.formMode = 'idle';
     this.editingId = null;
-    this.resetForm();
     this.error = '';
-  }
-
-  resetForm() {
-    this.form = {
-      name: '',
-      parentName: '',
-      parentEmail: '',
-      dateOfBirth: '',
-      photoUrl: '',
-    };
   }
 
   save() {
     this.error = '';
-    if (
-      !this.form.name.trim() ||
-      !this.form.parentName.trim() ||
-      !this.form.parentEmail.trim() ||
-      !this.form.dateOfBirth
-    ) {
-      this.error =
-        'Please fill in name, parent name, parent email, and date of birth.';
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
       return;
     }
 
-    if (this.formMode === 'create') {
-      this.attendanceService
-        .registerChild({
-          name: this.form.name.trim(),
-          parentName: this.form.parentName.trim(),
-          parentEmail: this.form.parentEmail.trim(),
-          dateOfBirth: new Date(this.form.dateOfBirth),
-          photoUrl: this.form.photoUrl.trim() || undefined,
-        })
-        .subscribe({
-          next: () => {
-            this.loadStudents();
-            this.cancelForm();
-          },
-          error: () => {
-            this.error = 'Could not add student.';
-          },
-        });
-      return;
-    }
+    const value = this.form.getRawValue();
+    const request: StudentRequest = {
+      ...value,
+      address: value.address.trim() || null,
+      enrollment_date: value.enrollment_date || null,
+    };
+    const isNew = this.editingId === null;
+    const save$ =
+      this.editingId === null
+        ? this.studentService.addStudent(request)
+        : this.studentService.updateStudent(this.editingId, request);
 
-    if (this.formMode === 'edit' && this.editingId) {
-      this.attendanceService
-        .updateChild(this.editingId, {
-          name: this.form.name.trim(),
-          parentName: this.form.parentName.trim(),
-          parentEmail: this.form.parentEmail.trim(),
-          dateOfBirth: new Date(this.form.dateOfBirth),
-          photoUrl: this.form.photoUrl.trim() || undefined,
-        })
-        .subscribe({
-          next: () => {
-            this.loadStudents();
-            this.cancelForm();
-          },
-          error: () => {
-            this.error = 'Could not update student.';
-          },
-        });
-    }
-  }
-
-  askDelete(id: string) {
-    this.deleteConfirmId = id;
-  }
-
-  cancelDelete() {
-    this.deleteConfirmId = null;
-  }
-
-  confirmDelete() {
-    if (!this.deleteConfirmId) {
-      return;
-    }
-    this.attendanceService.deleteChild(this.deleteConfirmId).subscribe((ok) => {
-      this.deleteConfirmId = null;
-      if (ok) {
+    this.saving = true;
+    save$.subscribe({
+      next: () => {
+        this.saving = false;
+        this.notifications.success(isNew ? 'Student added.' : 'Student updated.');
+        this.cancelForm();
         this.loadStudents();
-      }
+      },
+      error: (err) => {
+        this.saving = false;
+        if (!applyFieldErrors(this.form, err)) {
+          this.error = getErrorMessage(err, 'Could not save the student. Please try again.');
+        }
+      },
     });
   }
 
-  toInputDate(d: Date): string {
-    return new Date(d).toISOString().split('T')[0];
+  askDelete(student: Student) {
+    this.deleteError = '';
+    this.deleteTarget = student;
   }
 
-  formatDate(d: Date): string {
-    return new Date(d).toLocaleDateString(undefined, {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
+  cancelDelete() {
+    if (!this.deleting) {
+      this.deleteTarget = null;
+    }
+  }
+
+  confirmDelete() {
+    if (!this.deleteTarget) {
+      return;
+    }
+    this.deleting = true;
+    this.deleteError = '';
+    this.studentService.deleteStudent(this.deleteTarget.id).subscribe({
+      next: () => {
+        this.deleting = false;
+        this.deleteTarget = null;
+        this.notifications.success('Student deleted.');
+        this.loadStudents();
+      },
+      error: (err) => {
+        this.deleting = false;
+        this.deleteError = getErrorMessage(err, 'Could not delete the student. Please try again.');
+      },
     });
   }
 }

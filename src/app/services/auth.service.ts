@@ -1,85 +1,123 @@
-import { Injectable } from '@angular/core';
-import { BehaviorSubject, Observable } from 'rxjs';
+import { Injectable, inject } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Router } from '@angular/router';
+import { BehaviorSubject, Observable, map, tap } from 'rxjs';
+import { environment } from '../../environments/environment';
+import {
+  ChangePasswordRequest,
+  LoginRequest,
+  LoginResponse,
+  RegisterRequest,
+  RegisterResponse,
+} from '../models/auth';
+import { MessageResponse } from '../models/api';
+import { User, UserRole } from '../models/user';
+import { NotificationService } from './notification.service';
 
-export interface User {
-  id: string;
-  email: string;
-  name: string;
-  role: 'admin' | 'staff' | 'parent';
+interface Session {
+  token: string;
+  user: User;
 }
 
+const SESSION_KEY = 'session';
+
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class AuthService {
-  private currentUserSubject = new BehaviorSubject<User | null>(null);
-  public currentUser$ = this.currentUserSubject.asObservable();
+  private http = inject(HttpClient);
+  private router = inject(Router);
+  private notifications = inject(NotificationService);
+
+  // Kept in sessionStorage, not localStorage: the API's tokens never expire,
+  // so the login should not outlive the browser tab.
+  private session = new BehaviorSubject<Session | null>(this.readSession());
+  public currentUser$ = this.session.pipe(map((session) => session?.user ?? null));
 
   constructor() {
-    // Check for stored user on init
-    const storedUser = localStorage.getItem('currentUser');
-    if (storedUser) {
-      this.currentUserSubject.next(JSON.parse(storedUser));
-    }
-  }
-
-  login(email: string, password: string): Observable<boolean> {
-    // Mock authentication - in production, this would call an API
-    return new Observable(observer => {
-      setTimeout(() => {
-        // Mock users for demonstration
-        const mockUsers: User[] = [
-          { id: '1', email: 'admin@nursery.com', name: 'Admin User', role: 'admin' },
-          { id: '2', email: 'staff@nursery.com', name: 'Staff Member', role: 'staff' },
-          { id: '3', email: 'parent@example.com', name: 'Parent User', role: 'parent' }
-        ];
-
-        const user = mockUsers.find(u => u.email === email);
-        if (user && password === 'password') {
-          this.currentUserSubject.next(user);
-          localStorage.setItem('currentUser', JSON.stringify(user));
-          observer.next(true);
-        } else {
-          observer.next(false);
-        }
-        observer.complete();
-      }, 500);
-    });
-  }
-
-  register(email: string, password: string, name: string, role: 'parent' = 'parent'): Observable<boolean> {
-    // Mock registration
-    return new Observable(observer => {
-      setTimeout(() => {
-        const newUser: User = {
-          id: Date.now().toString(),
-          email,
-          name,
-          role
-        };
-        this.currentUserSubject.next(newUser);
-        localStorage.setItem('currentUser', JSON.stringify(newUser));
-        observer.next(true);
-        observer.complete();
-      }, 500);
-    });
-  }
-
-  logout(): void {
-    this.currentUserSubject.next(null);
+    // Left behind by the earlier mock login.
     localStorage.removeItem('currentUser');
   }
 
+  login(credentials: LoginRequest): Observable<User> {
+    return this.http
+      .post<LoginResponse>(`${environment.apiUrl}/login`, credentials)
+      .pipe(
+        tap(({ token, user }) => this.setSession({ token, user })),
+        map(({ user }) => user),
+      );
+  }
+
+  register(request: RegisterRequest): Observable<User> {
+    return this.http
+      .post<RegisterResponse>(`${environment.apiUrl}/register`, request)
+      .pipe(map(({ user }) => user));
+  }
+
+  /** This session stays valid; the user's other sessions are ended by the API. */
+  changePassword(request: ChangePasswordRequest): Observable<MessageResponse> {
+    return this.http.put<MessageResponse>(`${environment.apiUrl}/user/password`, request);
+  }
+
+  logout(): void {
+    if (this.isAuthenticated()) {
+      // The local session ends even if the server cannot be reached.
+      this.http
+        .post<MessageResponse>(`${environment.apiUrl}/logout`, null)
+        .subscribe({ error: () => {} });
+    }
+    this.setSession(null);
+    this.router.navigate(['/auth']);
+  }
+
+  /** Called when the API no longer accepts the token. */
+  expireSession(): void {
+    this.setSession(null);
+    this.notifications.error('Your session has expired. Please log in again.');
+    this.router.navigate(['/auth'], {
+      queryParams: { returnUrl: this.router.url },
+    });
+  }
+
+  getToken(): string | null {
+    return this.session.value?.token ?? null;
+  }
+
   getCurrentUser(): User | null {
-    return this.currentUserSubject.value;
+    return this.session.value?.user ?? null;
+  }
+
+  updateCurrentUser(user: User): void {
+    if (this.session.value) {
+      this.setSession({ ...this.session.value, user });
+    }
   }
 
   isAuthenticated(): boolean {
-    return this.currentUserSubject.value !== null;
+    return this.session.value !== null;
   }
 
-  hasRole(role: 'admin' | 'staff' | 'parent'): boolean {
-    const user = this.currentUserSubject.value;
+  /** Admins pass every role check. */
+  hasRole(role: UserRole): boolean {
+    const user = this.getCurrentUser();
     return user?.role === role || user?.role === 'admin';
+  }
+
+  private setSession(session: Session | null): void {
+    if (session) {
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+    } else {
+      sessionStorage.removeItem(SESSION_KEY);
+    }
+    this.session.next(session);
+  }
+
+  private readSession(): Session | null {
+    try {
+      const session = JSON.parse(sessionStorage.getItem(SESSION_KEY) ?? 'null');
+      return session?.token && session?.user ? session : null;
+    } catch {
+      return null;
+    }
   }
 }

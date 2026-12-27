@@ -1,7 +1,8 @@
-import { Component, HostListener } from '@angular/core';
+import { Component } from '@angular/core';
 import { RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { AuthService } from './services/auth.service';
+import { NotificationService } from './services/notification.service';
 
 @Component({
   selector: 'app-root',
@@ -11,27 +12,23 @@ import { AuthService } from './services/auth.service';
 })
 export class AppComponent {
   title = 'kindergarten-app';
-  staffMenuOpen = false;
+  menuOpen = false;
 
-  constructor(public authService: AuthService) {}
+  constructor(
+    public authService: AuthService,
+    public notifications: NotificationService
+  ) {}
 
   logout() {
+    this.closeMenu();
     this.authService.logout();
   }
 
-  toggleStaffMenu() {
-    this.staffMenuOpen = !this.staffMenuOpen;
+  toggleMenu() {
+    this.menuOpen = !this.menuOpen;
   }
 
-  closeStaffMenu() {
-    this.staffMenuOpen = false;
-  }
-
-  @HostListener('document:click', ['$event'])
-  onDocumentClick(event: MouseEvent) {
-    const target = event.target as HTMLElement;
-    if (!target.closest('.staff-menu-container')) {
-      this.staffMenuOpen = false;
-    }
+  closeMenu() {
+    this.menuOpen = false;
   }
 }

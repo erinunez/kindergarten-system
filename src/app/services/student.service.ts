@@ -1,46 +1,32 @@
 import { Injectable, inject } from '@angular/core';
-import {
-  Firestore,
-  collection,
-  addDoc,
-  collectionData,
-  doc,
-  updateDoc,
-  deleteDoc,
-  query,
-} from '@angular/fire/firestore';
-import { Observable } from 'rxjs';
-import { Student } from '../models/student';
+import { HttpClient } from '@angular/common/http';
+import { Observable, map } from 'rxjs';
+import { environment } from '../../environments/environment';
+import { MessageResponse, UpdateResponse } from '../models/api';
+import { Student, StudentRequest } from '../models/student';
 
 @Injectable({
   providedIn: 'root',
 })
 export class StudentService {
-  private firestore = inject(Firestore);
-  private studentRef = collection(this.firestore, 'students');
+  private http = inject(HttpClient);
+  private studentsUrl = `${environment.apiUrl}/students`;
 
-  // ✅ CREATE
-  addStudent(student: Student) {
-    return addDoc(this.studentRef, student);
-  }
-
-  // ✅ READ (real-time)
   getStudents(): Observable<Student[]> {
-    // You don't actually need the query() wrapper if you aren't filtering/sorting.
-    // collectionData can take the collection reference directly.
-    return collectionData(this.studentRef, {
-      idField: 'id',
-    }) as Observable<Student[]>;
-  }
-  // ✅ UPDATE
-  updateStudent(id: string, data: Partial<Student>) {
-    const docRef = doc(this.firestore, `students/${id}`);
-    return updateDoc(docRef, data);
+    return this.http.get<Student[]>(this.studentsUrl);
   }
 
-  // ✅ DELETE
-  deleteStudent(id: string) {
-    const docRef = doc(this.firestore, `students/${id}`);
-    return deleteDoc(docRef);
+  addStudent(student: StudentRequest): Observable<Student> {
+    return this.http.post<Student>(this.studentsUrl, student);
+  }
+
+  updateStudent(id: number, student: Partial<StudentRequest>): Observable<Student> {
+    return this.http
+      .put<UpdateResponse<Student>>(`${this.studentsUrl}/${id}`, student)
+      .pipe(map((response) => response.data));
+  }
+
+  deleteStudent(id: number): Observable<MessageResponse> {
+    return this.http.delete<MessageResponse>(`${this.studentsUrl}/delete/${id}`);
   }
 }

@@ -1,29 +1,63 @@
 import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
 import { AppComponent } from './app.component';
+import { UserRole } from './models/user';
 
 describe('AppComponent', () => {
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
+  function render(role?: UserRole): HTMLElement {
+    sessionStorage.clear();
+    if (role) {
+      sessionStorage.setItem(
+        'session',
+        JSON.stringify({ token: 't', user: { id: 1, name: 'Aina', role } }),
+      );
+    }
+    TestBed.configureTestingModule({
       imports: [AppComponent],
-    }).compileComponents();
-  });
-
-  it('should create the app', () => {
-    const fixture = TestBed.createComponent(AppComponent);
-    const app = fixture.componentInstance;
-    expect(app).toBeTruthy();
-  });
-
-  it(`should have the 'kindergarten-app' title`, () => {
-    const fixture = TestBed.createComponent(AppComponent);
-    const app = fixture.componentInstance;
-    expect(app.title).toEqual('kindergarten-app');
-  });
-
-  it('should render title', () => {
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Hello, kindergarten-app');
+    return fixture.nativeElement;
+  }
+
+  const links = (el: HTMLElement) =>
+    Array.from(el.querySelectorAll('nav a')).map((a) => a.textContent?.trim()).filter(Boolean);
+
+  afterEach(() => sessionStorage.clear());
+
+  it('shows only public links to guests', () => {
+    expect(links(render())).toEqual(['Home', 'Contacts', 'Login']);
+  });
+
+  for (const role of ['admin', 'teacher', 'parent'] as const) {
+    it(`lets a ${role} open the change password page`, () => {
+      expect(render(role).querySelector('nav a[href="/password"]')).not.toBeNull();
+    });
+  }
+
+  it('shows Students but not Users to teachers', () => {
+    const shown = links(render('teacher'));
+    expect(shown).toContain('Students');
+    expect(shown).not.toContain('Users');
+  });
+
+  it('shows Activities but not admin or teacher links to parents', () => {
+    const shown = links(render('parent'));
+    expect(shown).toContain('Activities');
+    expect(shown).not.toContain('Activity Logs');
+    expect(shown).toContain('Attendance');
+    expect(shown).not.toContain('Students');
+    expect(shown).not.toContain('Users');
+  });
+
+  it('shows every link and the user name to admins', () => {
+    const el = render('admin');
+    expect(links(el)).toContain('Students');
+    expect(links(el)).toContain('Users');
+    expect(links(el)).toContain('Activity Logs');
+    expect(el.textContent).toContain('Welcome, Aina');
   });
 });
