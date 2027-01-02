@@ -47,6 +47,27 @@ describe('UsersComponent', () => {
     http.expectOne(`${api}/user`).flush([]);
   });
 
+  it('sends the photo chosen in the form, and not again for the next user', () => {
+    component.openCreate();
+    fixture.detectChanges();
+    const input = fixture.nativeElement.querySelector('#user-photo') as HTMLInputElement;
+    const files = new DataTransfer();
+    files.items.add(new File(['x'], 'a.jpg', { type: 'image/jpeg' }));
+    input.files = files.files;
+    input.dispatchEvent(new Event('change'));
+    component.form.setValue({ name: 'New', email: 'new@example.com', role: 'teacher', password: 'long-enough' });
+    component.save();
+    const request = http.expectOne({ method: 'POST', url: `${api}/user` });
+    expect(((request.request.body as FormData).get('photo') as File).name).toBe('a.jpg');
+    request.flush({ id: 3 });
+    http.expectOne(`${api}/user`).flush([teacher]);
+
+    component.openEdit(component.users[0]);
+    component.save();
+    http.expectOne({ method: 'PUT', url: `${api}/users/2` }).flush({ message: 'ok', data: teacher });
+    http.expectOne(`${api}/user`).flush([]);
+  });
+
   it('does not save a new user with a short password', () => {
     component.openCreate();
     component.form.setValue({ name: 'New', email: 'new@example.com', role: 'teacher', password: 'short' });

@@ -1,0 +1,15 @@
+$kind: http-request
+name: Update Student
+url: "{{base}}/{{api}}/students/4"
+method: PUT
+body:
+  type: json
+  content: |-
+    {
+      "student_name": "David Lee",
+      "date_of_birth": "2021-04-08",
+      "gender": "Male",
+      "address": "Selangor",
+      "enrollment_date": "2026-01-10"
+    }
+order: 7000

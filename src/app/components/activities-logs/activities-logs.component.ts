@@ -10,7 +10,6 @@ import { getErrorMessage } from '../../utils/api-error';
   selector: 'app-activities-logs',
   imports: [DatePipe, TitleCasePipe, FormsModule],
   templateUrl: './activities-logs.component.html',
-  styleUrl: './activities-logs.component.css'
 })
 export class ActivitiesLogsComponent implements OnInit {
   private activitiesService = inject(ActivitiesService);

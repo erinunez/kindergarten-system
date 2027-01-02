@@ -8,12 +8,12 @@ import { NotificationService } from '../../services/notification.service';
 import { getCategoryStyle } from '../../utils/activity-category';
 import { getErrorMessage } from '../../utils/api-error';
 import { ActivityDetailsComponent } from '../activity-details/activity-details.component';
+import { ConfirmDeleteComponent } from '../confirm-delete/confirm-delete.component';
 
 @Component({
   selector: 'app-activities-dashboard',
-  imports: [DatePipe, TitleCasePipe, RouterLink, ActivityDetailsComponent],
+  imports: [DatePipe, TitleCasePipe, RouterLink, ActivityDetailsComponent, ConfirmDeleteComponent],
   templateUrl: './activities-dashboard.component.html',
-  styleUrl: './activities-dashboard.component.css'
 })
 export class ActivitiesDashboardComponent implements OnInit {
   private activitiesService = inject(ActivitiesService);
@@ -53,12 +53,6 @@ export class ActivitiesDashboardComponent implements OnInit {
   askDelete(activity: Activity) {
     this.deleteError = '';
     this.deleteTarget = activity;
-  }
-
-  cancelDelete() {
-    if (!this.deleting) {
-      this.deleteTarget = null;
-    }
   }
 
   confirmDelete() {

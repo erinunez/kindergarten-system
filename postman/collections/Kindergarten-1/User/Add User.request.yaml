@@ -1,0 +1,13 @@
+$kind: http-request
+url: "{{base}}/{{api}}/user"
+method: POST
+body:
+  type: json
+  content: |-
+    {
+      "name": "Mariam Iskandar",
+      "email": "mariam@example.com",
+      "role": "parent",
+      "password": "example-password"
+    }
+order: 2118

@@ -2,4 +2,95 @@
 @tailwind components;
 @tailwind utilities;
 
-/* You can add global styles to this file, and also import other style files */
+@layer base {
+  /* iPhones give these inputs a width of their own, and no height while empty. */
+  input[type='date'],
+  input[type='time'] {
+    min-width: 0;
+    min-height: 2.625rem;
+  }
+}
+
+/* Styles that several pages share. Utilities in a template still override them. */
+@layer components {
+  .page {
+    @apply container mx-auto px-4 py-8 sm:py-12;
+  }
+
+  /* Add the gradient's colors in the template. */
+  .page-title {
+    @apply text-3xl sm:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r break-words;
+  }
+
+  .nav-link {
+    @apply px-3 xl:px-2 2xl:px-3 py-2 rounded-lg hover:bg-white/20 transition-all duration-300 hover:shadow-xl;
+  }
+
+  .input {
+    @apply w-full px-4 py-2 border border-blue-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500;
+  }
+
+  .input-bold {
+    @apply w-full px-4 py-2 border-2 border-blue-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500;
+  }
+
+  .spinner {
+    @apply inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600;
+  }
+
+  /* Edit, Delete and similar buttons in a list. The padding makes them easy to tap. */
+  .row-action {
+    @apply px-3 py-2 rounded-lg font-medium disabled:opacity-40;
+  }
+
+  /*
+   * A table that becomes a list of cards on phones and small tablets. Give each cell a data-label
+   * with its column's name. A cell without one takes the card's full width.
+   * :where() keeps these rules as weak as one class, so utilities can override them.
+   */
+  .data-table {
+    @apply min-w-full divide-y divide-blue-100;
+  }
+  .data-table :where(thead) {
+    @apply bg-gradient-to-r from-blue-100 to-indigo-100;
+  }
+  .data-table :where(th) {
+    @apply px-4 py-3 text-left text-xs font-semibold text-indigo-800 uppercase tracking-wide;
+  }
+  .data-table :where(tbody) {
+    @apply divide-y divide-blue-100;
+  }
+  .data-table :where(tbody tr) {
+    @apply hover:bg-blue-50/50;
+  }
+  .data-table :where(td) {
+    @apply px-4 py-3 text-sm text-indigo-700;
+  }
+
+  @media (max-width: 1023px) {
+    .data-table,
+    .data-table :where(tbody, tr, td) {
+      display: block;
+    }
+    .data-table :where(thead) {
+      display: none;
+    }
+    .data-table :where(tbody tr) {
+      @apply px-4 py-3;
+    }
+    .data-table :where(td) {
+      @apply px-0 py-1.5;
+      overflow-wrap: anywhere;
+    }
+    .data-table :where(td[data-label]) {
+      @apply flex items-start justify-between gap-4 text-right;
+    }
+    .data-table :where(td[data-label])::before {
+      content: attr(data-label);
+      @apply shrink-0 font-medium text-indigo-500;
+    }
+    .data-table :where(td.is-empty) {
+      display: none;
+    }
+  }
+}

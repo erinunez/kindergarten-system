@@ -1,0 +1,164 @@
+<div class="page">
+  <div class="max-w-2xl mx-auto">
+    <h1 class="page-title from-green-600 to-green-800 mb-2 text-center">Clock In</h1>
+    <p class="text-center text-indigo-700 mb-8">When a child arrives</p>
+
+    @if (loading) {
+      <div class="text-center py-12">
+        <div class="spinner"></div>
+        <p class="mt-4 text-indigo-700">Loading students...</p>
+      </div>
+    } @else if (loadError) {
+      <div class="bg-red-100 border border-red-300 text-red-800 px-4 py-3 rounded-lg flex flex-wrap items-center justify-between gap-3" role="alert">
+        <span>{{ loadError }}</span>
+        <button type="button" (click)="load()" class="font-semibold underline">Try again</button>
+      </div>
+    } @else {
+      @if (error) {
+        <div class="bg-red-100 border border-red-300 text-red-800 px-4 py-3 rounded-lg mb-6" role="alert">{{ error }}</div>
+      }
+
+      <form [formGroup]="form" (ngSubmit)="save()" class="bg-gradient-to-br from-white to-blue-50 rounded-lg shadow-md p-5 sm:p-8 space-y-6 border-2 border-green-300">
+        <div>
+          <label for="clock-in-student" class="block text-indigo-700 font-semibold mb-2">Select Child *</label>
+          <app-child-search inputId="clock-in-student" [control]="form.controls.student_id" [children]="children" />
+          <app-field-error [control]="form.controls.student_id" label="Child" />
+          @if (existing; as record) {
+            <p class="text-sm text-yellow-900 bg-yellow-100 border border-yellow-300 rounded-lg px-3 py-2 mt-2">
+              @if (record.check_in_time) {
+                Already clocked in at {{ formatTime(record.check_in_time) }}. Saving changes that record.
+              } @else {
+                Already marked absent. Saving replaces that record.
+              }
+            </p>
+          }
+        </div>
+
+        <div>
+          <label for="clock-in-date" class="block text-indigo-700 font-semibold mb-2">Date *</label>
+          <input
+            id="clock-in-date"
+            type="date"
+            formControlName="attendance_date"
+            class="input-bold"
+          />
+          <app-field-error [control]="form.controls.attendance_date" label="Date" />
+        </div>
+
+        <div>
+          <label for="clock-in-status" class="block text-indigo-700 font-semibold mb-2">Status *</label>
+          <select
+            id="clock-in-status"
+            formControlName="status"
+            (change)="onStatusChange()"
+            class="input-bold"
+          >
+            @for (status of statuses; track status) {
+              <option [value]="status">{{ statusLabels[status] }}</option>
+            }
+          </select>
+          <app-field-error [control]="form.controls.status" label="Status" />
+        </div>
+
+        @if (form.controls.check_in_time.enabled) {
+          <div>
+            <label for="clock-in-time" class="block text-indigo-700 font-semibold mb-2">Clock In Time *</label>
+            <input
+              id="clock-in-time"
+              type="time"
+              formControlName="check_in_time"
+              class="input-bold"
+            />
+            <app-field-error [control]="form.controls.check_in_time" label="Clock in time" />
+          </div>
+        }
+
+        @if (form.controls.temperature.enabled) {
+          <div>
+            <label for="clock-in-temperature" class="block text-indigo-700 font-semibold mb-2">Temperature (°C)</label>
+            <input
+              id="clock-in-temperature"
+              type="number"
+              inputmode="decimal"
+              step="0.1"
+              min="30"
+              max="45"
+              formControlName="temperature"
+              placeholder="e.g., 36.5"
+              class="input-bold"
+            />
+            <app-field-error [control]="form.controls.temperature" label="Temperature" />
+          </div>
+
+          <div>
+            <label for="clock-in-photo" class="block text-indigo-700 font-semibold mb-2">Photo of the Child</label>
+            @if (photo) {
+              <div class="mb-3">
+                <img [src]="photo.previewUrl" [alt]="photo.file.name" class="h-40 max-w-full object-contain rounded-lg border-2 border-blue-200">
+                <button type="button" (click)="removePhoto()" [disabled]="saving" class="text-sm text-red-600 hover:text-red-800 font-medium mt-1">Remove photo</button>
+              </div>
+            }
+            @if (cameraOpen) {
+              <app-camera (taken)="setPhoto($event)" (cancelled)="cameraOpen = false" />
+            }
+            <div [class.hidden]="photo || cameraOpen" class="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                (click)="openCamera(cameraApp)"
+                [disabled]="saving"
+                class="px-4 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white font-semibold"
+              >
+                Use camera
+              </button>
+              <input #cameraApp type="file" [accept]="acceptedTypes" capture="environment" (change)="choosePhoto($event)" class="hidden" aria-hidden="true" tabindex="-1">
+              <span class="text-indigo-700">or</span>
+              <input
+                id="clock-in-photo"
+                type="file"
+                [accept]="acceptedTypes"
+                [disabled]="saving"
+                (change)="choosePhoto($event)"
+                class="min-w-0 flex-1 basis-60 text-indigo-700 file:mr-4 file:px-4 file:py-2 file:rounded-lg file:border-0 file:bg-blue-100 file:text-blue-800 file:font-semibold hover:file:bg-blue-200"
+              />
+            </div>
+            <p class="text-sm text-indigo-600 mt-1">Proof of attendance. JPG, PNG or WebP, up to 5 MB.</p>
+            @if (existing?.photo_url && !photo) {
+              <p class="text-sm text-indigo-600 mt-1">A photo is already saved. Choosing a new one replaces it.</p>
+            }
+            @if (photoError) {
+              <p class="text-sm text-red-700 mt-1" role="alert">{{ photoError }}</p>
+            }
+          </div>
+        }
+
+        <div>
+          <label for="clock-in-notes" class="block text-indigo-700 font-semibold mb-2">Notes</label>
+          <textarea
+            id="clock-in-notes"
+            formControlName="notes"
+            rows="4"
+            class="input-bold"
+            placeholder="Any additional notes about the attendance..."
+          ></textarea>
+          <app-field-error [control]="form.controls.notes" label="Notes" />
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-3 sm:gap-4 pt-4">
+          <button
+            type="submit"
+            [disabled]="saving || recordsLoading"
+            class="sm:flex-1 bg-gradient-to-r from-green-600 to-green-800 hover:from-green-700 hover:to-green-800 text-white font-semibold py-3 rounded-lg transition shadow-lg disabled:opacity-50"
+          >
+            {{ saving ? 'Saving...' : form.controls.status.value === 'absent' ? 'Mark Absent' : 'Clock In' }}
+          </button>
+          <a
+            routerLink="/attendance"
+            class="sm:flex-1 bg-gradient-to-r from-gray-400 to-gray-500 hover:from-gray-500 hover:to-gray-600 text-white font-semibold py-3 rounded-lg transition shadow-lg text-center"
+          >
+            Cancel
+          </a>
+        </div>
+      </form>
+    }
+  </div>
+</div>

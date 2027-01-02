@@ -1,6 +1,6 @@
-<div class="container mx-auto px-4 py-12">
+<div class="page">
   <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
-    <h1 class="text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-blue-800">Parents</h1>
+    <h1 class="page-title from-blue-600 to-blue-800">Parents</h1>
     @if (mode === 'idle') {
       <button
         type="button"
@@ -13,7 +13,7 @@
   </div>
 
   @if (mode === 'create' || mode === 'edit') {
-    <div class="bg-white/90 backdrop-blur rounded-xl shadow-lg border border-blue-200 p-6 mb-8 max-w-2xl">
+    <div class="bg-white/90 backdrop-blur rounded-xl shadow-lg border border-blue-200 p-4 sm:p-6 mb-8 max-w-2xl">
       <h2 class="text-xl font-semibold text-indigo-800 mb-4">{{ mode === 'create' ? 'New parent' : 'Edit parent' }}</h2>
       @if (error) {
         <div class="bg-red-100 border border-red-300 text-red-800 px-4 py-3 rounded-lg mb-4" role="alert">{{ error }}</div>
@@ -25,7 +25,7 @@
             id="parent-name"
             type="text"
             formControlName="name"
-            class="w-full px-4 py-2 border border-blue-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            class="input"
           />
           <app-field-error [control]="form.controls.name" label="Name" />
         </div>
@@ -35,7 +35,7 @@
             id="parent-email"
             type="email"
             formControlName="email"
-            class="w-full px-4 py-2 border border-blue-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            class="input"
           />
           <app-field-error [control]="form.controls.email" label="Email" />
         </div>
@@ -47,14 +47,22 @@
               type="text"
               formControlName="password"
               autocomplete="off"
-              class="w-full px-4 py-2 border border-blue-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              class="input"
               placeholder="At least 8 characters"
             />
             <app-field-error [control]="form.controls.password" label="Password" />
             <p class="text-sm text-indigo-600 mt-1">Give this password to the parent. It is not shown again.</p>
           </div>
         }
-        <div class="flex gap-3 pt-2">
+        <app-photo-field
+          class="block"
+          inputId="parent-photo"
+          [name]="form.controls.name.value"
+          [currentUrl]="currentPhotoUrl"
+          [disabled]="saving"
+          (changed)="photoChange = $event"
+        />
+        <div class="flex flex-wrap gap-3 pt-2">
           <button
             type="submit"
             [disabled]="saving"
@@ -76,7 +84,7 @@
   }
 
   @if (mode === 'children' && selected; as parent) {
-    <div class="bg-white/90 backdrop-blur rounded-xl shadow-lg border border-blue-200 p-6 mb-8 max-w-2xl">
+    <div class="bg-white/90 backdrop-blur rounded-xl shadow-lg border border-blue-200 p-4 sm:p-6 mb-8 max-w-2xl">
       <h2 class="text-xl font-semibold text-indigo-800 mb-4">Children of {{ parent.name }}</h2>
       @if (error) {
         <div class="bg-red-100 border border-red-300 text-red-800 px-4 py-3 rounded-lg mb-4" role="alert">{{ error }}</div>
@@ -84,13 +92,13 @@
       <ul class="divide-y divide-blue-100 mb-4">
         @for (child of parent.children; track child.id) {
           <li class="flex items-center justify-between gap-3 py-2">
-            <span class="text-indigo-900">{{ child.student_name }}</span>
+            <span class="min-w-0 break-words text-indigo-900">{{ child.student_name }}</span>
             <button
               type="button"
               (click)="unlinkChild(child.id)"
               [disabled]="saving || loading"
               [attr.aria-label]="'Unlink ' + child.student_name"
-              class="text-red-600 hover:text-red-800 font-medium disabled:opacity-40"
+              class="row-action text-red-600 hover:text-red-800"
             >
               Unlink
             </button>
@@ -104,7 +112,7 @@
         <select
           id="parent-student"
           [(ngModel)]="studentToLink"
-          class="w-full px-4 py-2 border border-blue-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+          class="input"
         >
           <option [ngValue]="null">Select a student</option>
           @for (student of linkableStudents; track student.id) {
@@ -133,7 +141,7 @@
 
   @if (loading) {
     <div class="text-center py-12">
-      <div class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      <div class="spinner"></div>
       <p class="mt-4 text-indigo-700">Loading parents...</p>
     </div>
   } @else if (loadError) {
@@ -150,41 +158,39 @@
         [(ngModel)]="search"
         placeholder="Search name, email or child"
         aria-label="Search parents"
-        class="w-full sm:max-w-xs px-4 py-2 border border-blue-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+        class="input sm:max-w-xs"
       />
     </div>
 
     <div class="overflow-x-auto rounded-xl border border-blue-200 bg-white/80 shadow-lg">
-      <table class="min-w-full divide-y divide-blue-100">
-        <thead class="bg-gradient-to-r from-blue-100 to-indigo-100">
+      <table class="data-table">
+        <thead>
           <tr>
-            <th class="px-4 py-3 text-left text-xs font-semibold text-indigo-800 uppercase tracking-wide">Name</th>
-            <th class="px-4 py-3 text-left text-xs font-semibold text-indigo-800 uppercase tracking-wide">Email</th>
-            <th class="px-4 py-3 text-left text-xs font-semibold text-indigo-800 uppercase tracking-wide">Children</th>
-            <th class="px-4 py-3 text-left text-xs font-semibold text-indigo-800 uppercase tracking-wide">Joined</th>
-            <th class="px-4 py-3 text-right text-xs font-semibold text-indigo-800 uppercase tracking-wide">Actions</th>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Children</th>
+            <th>Joined</th>
+            <th class="text-right">Actions</th>
           </tr>
         </thead>
-        <tbody class="divide-y divide-blue-50">
+        <tbody>
           @for (p of filteredParents; track p.id) {
-            <tr class="hover:bg-blue-50/50">
-              <td class="px-4 py-3">
+            <tr>
+              <td>
                 <div class="flex items-center gap-3">
-                  <div class="h-10 w-10 shrink-0 rounded-full bg-blue-200 flex items-center justify-center text-blue-800 font-semibold text-sm">
-                    {{ p.name.charAt(0) }}
-                  </div>
+                  <app-avatar [name]="p.name" [photoUrl]="p.photo_url" />
                   <span class="font-medium text-indigo-900">{{ p.name }}</span>
                 </div>
               </td>
-              <td class="px-4 py-3 text-indigo-700 text-sm">{{ p.email }}</td>
-              <td class="px-4 py-3 text-indigo-700 text-sm">{{ childNames(p) || '-' }}</td>
-              <td class="px-4 py-3 text-indigo-700 text-sm whitespace-nowrap">{{ p.created_at | date: 'mediumDate' }}</td>
-              <td class="px-4 py-3 text-right whitespace-nowrap">
+              <td data-label="Email">{{ p.email }}</td>
+              <td data-label="Children">{{ childNames(p) || '-' }}</td>
+              <td data-label="Joined" class="whitespace-nowrap">{{ p.created_at | date: 'mediumDate' }}</td>
+              <td class="whitespace-nowrap max-lg:-mx-3 lg:text-right">
                 <button
                   type="button"
                   (click)="openChildren(p)"
                   [disabled]="mode !== 'idle'"
-                  class="text-blue-600 hover:text-blue-800 font-medium mr-3 disabled:opacity-40"
+                  class="row-action text-blue-600 hover:text-blue-800"
                 >
                   Children
                 </button>
@@ -192,7 +198,7 @@
                   type="button"
                   (click)="openEdit(p)"
                   [disabled]="mode !== 'idle'"
-                  class="text-blue-600 hover:text-blue-800 font-medium mr-3 disabled:opacity-40"
+                  class="row-action text-blue-600 hover:text-blue-800"
                 >
                   Edit
                 </button>
@@ -200,7 +206,7 @@
                   type="button"
                   (click)="askDelete(p)"
                   [disabled]="mode !== 'idle'"
-                  class="text-red-600 hover:text-red-800 font-medium disabled:opacity-40"
+                  class="row-action text-red-600 hover:text-red-800"
                 >
                   Delete
                 </button>
@@ -208,7 +214,7 @@
             </tr>
           } @empty {
             <tr>
-              <td colspan="5" class="px-4 py-8 text-center text-indigo-600">No parents match your search.</td>
+              <td colspan="5" class="py-8 text-center text-indigo-600">No parents match your search.</td>
             </tr>
           }
         </tbody>
@@ -217,20 +223,14 @@
   }
 
   @if (deleteTarget) {
-    <div class="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4" (click)="cancelDelete()">
-      <div class="bg-white rounded-xl shadow-xl max-w-md w-full p-6 border border-blue-200" role="dialog" aria-modal="true" aria-labelledby="delete-title" (click)="$event.stopPropagation()">
-        <h3 id="delete-title" class="text-lg font-semibold text-indigo-900 mb-2">Delete parent?</h3>
-        <p class="text-indigo-700 text-sm mb-6">This removes {{ deleteTarget.name }}'s account permanently and unlinks their children. The student records are kept. This cannot be undone.</p>
-        @if (deleteError) {
-          <div class="bg-red-100 border border-red-300 text-red-800 px-4 py-3 rounded-lg mb-4 text-sm" role="alert">{{ deleteError }}</div>
-        }
-        <div class="flex justify-end gap-3">
-          <button type="button" (click)="cancelDelete()" [disabled]="deleting" class="px-4 py-2 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 font-medium">Cancel</button>
-          <button type="button" (click)="confirmDelete()" [disabled]="deleting" class="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white font-medium disabled:opacity-50">
-            {{ deleting ? 'Deleting...' : 'Delete' }}
-          </button>
-        </div>
-      </div>
-    </div>
+    <app-confirm-delete
+      heading="Delete parent?"
+      [deleting]="deleting"
+      [error]="deleteError"
+      (confirmed)="confirmDelete()"
+      (cancelled)="deleteTarget = null"
+    >
+      This removes {{ deleteTarget.name }}'s account permanently and unlinks their children. The student records are kept. This cannot be undone.
+    </app-confirm-delete>
   }
 </div>

@@ -10,7 +10,7 @@ A modern nursery management website built with Angular v19 and TailwindCSS.
 4. **Activity Logs** - See who created, updated or deleted activities (admin)
 5. **Parent Registration Form** - Form for new parents to register their children
 6. **Authentication** - Login/Register system with role-based access
-7. **Contacts** - Contact information and team details
+7. **Contacts** - Contact information and the teachers from the user list (names and photos only, no login needed)
 
 ## Getting Started
 
@@ -69,11 +69,18 @@ src/
 │   │   ├── activities-dashboard/    # Activities list (authenticated)
 │   │   ├── attendance-dashboard/     # Attendance monitoring (authenticated)
 │   │   ├── activities-logs/          # Who changed which activity (admin)
+│   │   ├── avatar/                    # A person's photo, or their first letter
+│   │   ├── camera/                    # Takes a photo on the page
+│   │   ├── clock-in/                  # Record a child's arrival or absence (teacher, admin)
+│   │   ├── clock-out/                 # Record a child's pickup (teacher, admin)
 │   │   ├── auth/                      # Login/Register
 │   │   ├── contacts/                  # Contact information
+│   │   ├── confirm-delete/            # Asks before something is deleted
 │   │   ├── home/                      # Home page
+│   │   ├── my-photo/                  # The logged-in user's own photo
 │   │   ├── parent-registration/       # Registration form
 │   │   ├── parents/                   # Parent management and linked children (admin)
+│   │   ├── photo-field/               # Form field to add or remove a photo
 │   │   ├── students/                  # Student management (teacher, admin)
 │   │   └── users/                     # User management (admin)
 │   ├── guards/
@@ -105,6 +112,7 @@ src/
 - Role-based access control (Admin, Teacher, Parent)
 - Protected routes using guards
 - Every user can change their own password, which logs out their other devices
+- Every user can add, replace or remove their own photo from the header
 - Session kept in sessionStorage, so closing the tab logs you out
 
 ### Activities Dashboard
@@ -116,7 +124,9 @@ src/
 
 ### Attendance Dashboard
 - View attendance records by date
-- Track check-in/check-out times
+- Clock In page: arrival time, present/late/absent, temperature and a photo as proof of attendance, taken with the camera or chosen from the device
+- Clock Out page: pickup time and early pickup, for children who clocked in that day
+- Find a student by typing part of the name on both pages
 - Status indicators (Present, Absent, Late, Early Pickup)
 - Summary statistics
 
@@ -134,7 +144,9 @@ src/
 ## Notes
 
 - Login, registration, students, parents, users, activities, activity logs and attendance are stored by the backend
-- A student has one attendance record per day: recording the same day again replaces it
+- A student has one attendance record per day: recording the same day again replaces it, but keeps its photo until a new one is added or the student is marked absent
+- The camera only shows on the page over HTTPS or on localhost; elsewhere the button opens the phone's own camera app
+- Photos are private: they open with a signed link that expires after an hour. Only teachers' photos are linked publicly, on the Contacts page
 - Child registrations are sample data held in memory: the backend has no API for them yet
 
 ## License

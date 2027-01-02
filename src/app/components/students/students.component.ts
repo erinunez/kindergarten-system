@@ -1,24 +1,30 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, ElementRef, Injector, OnInit, inject } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Student, StudentRequest } from '../../models/student';
 import { NotificationService } from '../../services/notification.service';
 import { StudentService } from '../../services/student.service';
 import { applyFieldErrors, getErrorMessage } from '../../utils/api-error';
+import { NO_PHOTO_CHANGE, PhotoChange } from '../../utils/photo';
+import { showFirstError } from '../../utils/show-first-error';
+import { AvatarComponent } from '../avatar/avatar.component';
+import { ConfirmDeleteComponent } from '../confirm-delete/confirm-delete.component';
 import { FieldErrorComponent } from '../field-error/field-error.component';
+import { PhotoFieldComponent } from '../photo-field/photo-field.component';
 
 type FormMode = 'idle' | 'create' | 'edit';
 
 @Component({
   selector: 'app-students',
-  imports: [DatePipe, FormsModule, ReactiveFormsModule, FieldErrorComponent],
+  imports: [DatePipe, FormsModule, ReactiveFormsModule, AvatarComponent, ConfirmDeleteComponent, FieldErrorComponent, PhotoFieldComponent],
   templateUrl: './students.component.html',
-  styleUrl: './students.component.css',
 })
 export class StudentsComponent implements OnInit {
   private fb = inject(FormBuilder).nonNullable;
   private studentService = inject(StudentService);
   private notifications = inject(NotificationService);
+  private injector = inject(Injector);
+  private page = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   students: Student[] = [];
   loading = true;
@@ -32,6 +38,9 @@ export class StudentsComponent implements OnInit {
   editingId: number | null = null;
   saving = false;
   error = '';
+  /** The saved photo of the person being edited. */
+  currentPhotoUrl: string | null = null;
+  photoChange: PhotoChange = NO_PHOTO_CHANGE;
 
   deleteTarget: Student | null = null;
   deleting = false;
@@ -87,12 +96,18 @@ export class StudentsComponent implements OnInit {
   openCreate() {
     this.error = '';
     this.formMode = 'create';
+    this.currentPhotoUrl = null;
+    this.photoChange = NO_PHOTO_CHANGE;
     this.form.reset();
   }
 
   openEdit(student: Student) {
+    // The form is above the list, which may have been scrolled.
+    window.scrollTo(0, 0);
     this.error = '';
     this.formMode = 'edit';
+    this.currentPhotoUrl = student.photo_url ?? null;
+    this.photoChange = NO_PHOTO_CHANGE;
     this.editingId = student.id;
     this.form.reset({
       student_name: student.student_name,
@@ -113,6 +128,7 @@ export class StudentsComponent implements OnInit {
     this.error = '';
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      showFirstError(this.page, this.injector);
       return;
     }
 
@@ -125,8 +141,8 @@ export class StudentsComponent implements OnInit {
     const isNew = this.editingId === null;
     const save$ =
       this.editingId === null
-        ? this.studentService.addStudent(request)
-        : this.studentService.updateStudent(this.editingId, request);
+        ? this.studentService.addStudent(request, this.photoChange)
+        : this.studentService.updateStudent(this.editingId, request, this.photoChange);
 
     this.saving = true;
     save$.subscribe({
@@ -141,6 +157,7 @@ export class StudentsComponent implements OnInit {
         if (!applyFieldErrors(this.form, err)) {
           this.error = getErrorMessage(err, 'Could not save the student. Please try again.');
         }
+        showFirstError(this.page, this.injector);
       },
     });
   }
@@ -148,12 +165,6 @@ export class StudentsComponent implements OnInit {
   askDelete(student: Student) {
     this.deleteError = '';
     this.deleteTarget = student;
-  }
-
-  cancelDelete() {
-    if (!this.deleting) {
-      this.deleteTarget = null;
-    }
   }
 
   confirmDelete() {

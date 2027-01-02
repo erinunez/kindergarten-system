@@ -26,6 +26,8 @@ export class FieldErrorComponent {
     if (errors['maxlength']) {
       return `${this.label} must be at most ${errors['maxlength'].requiredLength} characters.`;
     }
+    if (errors['min']) return `${this.label} must be at least ${errors['min'].min}.`;
+    if (errors['max']) return `${this.label} must be at most ${errors['max'].max}.`;
     if (errors['mismatch']) return 'Passwords do not match.';
     return `${this.label} is not valid.`;
   }

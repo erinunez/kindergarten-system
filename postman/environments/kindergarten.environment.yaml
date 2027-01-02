@@ -1,0 +1,10 @@
+name: kindergarten
+values:
+  - key: base
+    value: ''
+  - key: api
+    value: ''
+  - key: base2
+    value: ''
+  - key: token
+    value: ''

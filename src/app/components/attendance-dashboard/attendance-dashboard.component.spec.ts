@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
@@ -18,6 +18,8 @@ describe('AttendanceDashboardComponent', () => {
     status: 'early_pickup',
     check_in_time: '08:05',
     check_out_time: null,
+    temperature: 37,
+    photo_url: '/api/attendance-photos/1?signature=x',
     notes: 'Dentist',
   };
   const urlFor = (date: string) => `${environment.apiUrl}/attendances?attendance_date=${date}`;
@@ -60,9 +62,12 @@ describe('AttendanceDashboardComponent', () => {
     open();
     http.expectOne(urlFor('2026-12-28')).flush([record]);
     expect(rows()).toEqual([
-      ['Early Pickup', '08:05 AM', '-', 'Dentist'],
-      ['Not Recorded', '-', '-', '-'],
+      ['Early Pickup', '08:05 AM', '-', '37.0 °C', '', 'Dentist'],
+      ['Not Recorded', '-', '-', '-', '-', '-'],
     ]);
+    const photo = page.querySelector<HTMLImageElement>('tbody img')!;
+    expect(photo.getAttribute('src')).toBe(`${environment.baseUrl}/api/attendance-photos/1?signature=x`);
+    expect(photo.alt).toBe('Attendance photo of Aisyah');
   });
 
   it('ignores a slow response for a date that is no longer chosen', () => {
@@ -79,6 +84,59 @@ describe('AttendanceDashboardComponent', () => {
     http.expectOne(urlFor('2026-12-28')).flush('', { status: 500, statusText: 'Error' });
     expect(rows()).toEqual([]);
     expect(page.querySelector('[role="alert"]')!.textContent).toContain('Could not load attendance.');
+  });
+
+  function type(text: string) {
+    const input = page.querySelector<HTMLInputElement>('input[type="search"]')!;
+    input.value = text;
+    input.dispatchEvent(new Event('input'));
+  }
+
+  const expectSearch = (text: string) =>
+    http.expectOne((req) => req.url.endsWith('/students') && req.params.get('search') === text);
+
+  const counts = () =>
+    Array.from(page.querySelectorAll('.text-2xl')).map((count) => count.textContent!.trim());
+
+  it('searches after a pause in the typing, and keeps counting the whole day', fakeAsync(() => {
+    open();
+    http.expectOne(urlFor('2026-12-28')).flush([record]);
+    type('dan');
+    tick(200);
+    type('danie ');
+    tick(300);
+    expectSearch('danie').flush([students[1]]);
+    expect(rows().length).toBe(1);
+    expect(page.querySelector('tbody')!.textContent).toContain('Daniel');
+    expect(counts()).toEqual(['0', '0', '0', '1']);
+
+    type('zzz');
+    tick(300);
+    expectSearch('zzz').flush([]);
+    fixture.detectChanges();
+    expect(page.querySelector('tbody')!.textContent).toContain('No students match your search.');
+  }));
+
+  it('ignores a slow response for an earlier search', fakeAsync(() => {
+    open();
+    http.expectOne(urlFor('2026-12-28')).flush([]);
+    type('a');
+    tick(300);
+    const slow = expectSearch('a');
+    type('dan');
+    tick(300);
+    expect(slow.cancelled).toBeTrue();
+    expectSearch('dan').flush([students[1]]);
+    expect(rows().length).toBe(1);
+  }));
+
+  it('does not count a day before its records are loaded', () => {
+    open();
+    fixture.detectChanges();
+    expect(counts()).toEqual(['-', '-', '-', '-']);
+    http.expectOne(urlFor('2026-12-28')).flush([record]);
+    fixture.detectChanges();
+    expect(counts()).toEqual(['0', '0', '0', '1']);
   });
 
   it('shows parents only their own children', () => {

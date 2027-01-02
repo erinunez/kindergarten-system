@@ -33,8 +33,10 @@ describe('AppComponent', () => {
   });
 
   for (const role of ['admin', 'teacher', 'parent'] as const) {
-    it(`lets a ${role} open the change password page`, () => {
-      expect(render(role).querySelector('nav a[href="/password"]')).not.toBeNull();
+    it(`lets a ${role} open the change password and my photo pages`, () => {
+      const page = render(role);
+      expect(page.querySelector('nav a[href="/password"]')).not.toBeNull();
+      expect(page.querySelector('nav a[href="/photo"]')).not.toBeNull();
     });
   }
 

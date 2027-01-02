@@ -1,0 +1,501 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "Kindergarten",
+    "version": "1.0.0",
+    "description": ""
+  },
+  "servers": [
+    {
+      "url": "{{base}}"
+    },
+    {
+      "url": ""
+    }
+  ],
+  "paths": {
+    "/{api}/register": {
+      "post": {
+        "summary": "Register",
+        "responses": {},
+        "tags": [
+          "Auth"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string",
+                    "format": "email"
+                  },
+                  "password": {
+                    "type": "string"
+                  },
+                  "password_confirmation": {
+                    "type": "string"
+                  },
+                  "role": {
+                    "type": "string"
+                  }
+                }
+              },
+              "example": {
+                "name": "Fairuz Hafizah binti Johari",
+                "email": "fairuzhafizah@example.com",
+                "password": "password123",
+                "password_confirmation": "password123",
+                "role": "parent"
+              }
+            }
+          }
+        }
+      },
+      "parameters": [
+        {
+          "name": "api",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "example": "{{api}}"
+        }
+      ]
+    },
+    "/{api}/login": {
+      "post": {
+        "summary": "Login",
+        "responses": {},
+        "tags": [
+          "Auth"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email"
+                  },
+                  "password": {
+                    "type": "string"
+                  }
+                }
+              },
+              "example": {
+                "email": "admin@example.com",
+                "password": "password123"
+              }
+            }
+          }
+        }
+      },
+      "parameters": [
+        {
+          "name": "api",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "example": "{{api}}"
+        }
+      ]
+    },
+    "/{api}/logout": {
+      "post": {
+        "summary": "Logout",
+        "responses": {},
+        "tags": [
+          "Auth"
+        ]
+      },
+      "parameters": [
+        {
+          "name": "api",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "example": "{{api}}"
+        }
+      ]
+    },
+    "/{api}/students": {
+      "get": {
+        "summary": "Student List",
+        "responses": {},
+        "tags": [
+          "Student"
+        ]
+      },
+      "post": {
+        "summary": "Add Student",
+        "responses": {},
+        "tags": [
+          "Student"
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "student_name": {
+                    "type": "string"
+                  },
+                  "date_of_birth": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "gender": {
+                    "type": "string"
+                  },
+                  "address": {
+                    "type": "string"
+                  },
+                  "enrollment_date": {
+                    "type": "string",
+                    "format": "date"
+                  }
+                }
+              },
+              "example": {
+                "student_name": "David Lee222",
+                "date_of_birth": "2021-04-23",
+                "gender": "Male",
+                "address": "Selangor",
+                "enrollment_date": "2026-01-22"
+              }
+            }
+          }
+        }
+      },
+      "parameters": [
+        {
+          "name": "api",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "example": "{{api}}"
+        }
+      ]
+    },
+    "/{api}/students/1": {
+      "get": {
+        "summary": "Details Student",
+        "responses": {},
+        "tags": [
+          "Student"
+        ]
+      },
+      "put": {
+        "summary": "Update Student",
+        "responses": {},
+        "tags": [
+          "Student"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "student_name": {
+                    "type": "string"
+                  },
+                  "date_of_birth": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "gender": {
+                    "type": "string"
+                  },
+                  "address": {
+                    "type": "string"
+                  }
+                }
+              },
+              "example": {
+                "student_name": "David Lee",
+                "date_of_birth": "2021-04-08",
+                "gender": "Male",
+                "address": "Selangor"
+              }
+            }
+          }
+        }
+      },
+      "parameters": [
+        {
+          "name": "api",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "example": "{{api}}"
+        }
+      ]
+    },
+    "/{api}/students/delete/2": {
+      "delete": {
+        "summary": "Delete Student",
+        "responses": {},
+        "tags": [
+          "Student"
+        ]
+      },
+      "parameters": [
+        {
+          "name": "api",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "example": "{{api}}"
+        }
+      ]
+    },
+    "/{api}/students/4": {
+      "put": {
+        "summary": "Update Student",
+        "responses": {},
+        "tags": [
+          "Student"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "student_name": {
+                    "type": "string"
+                  },
+                  "date_of_birth": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "gender": {
+                    "type": "string"
+                  },
+                  "address": {
+                    "type": "string"
+                  },
+                  "enrollment_date": {
+                    "type": "string",
+                    "format": "date"
+                  }
+                }
+              },
+              "example": {
+                "student_name": "David Lee",
+                "date_of_birth": "2021-04-08",
+                "gender": "Male",
+                "address": "Selangor",
+                "enrollment_date": "2026-01-10"
+              }
+            }
+          }
+        }
+      },
+      "parameters": [
+        {
+          "name": "api",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "example": "{{api}}"
+        }
+      ]
+    },
+    "/{api}/user": {
+      "get": {
+        "summary": "User List",
+        "responses": {},
+        "tags": [
+          "User"
+        ]
+      },
+      "post": {
+        "summary": "Add User",
+        "responses": {},
+        "tags": [
+          "User"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string",
+                    "format": "email"
+                  },
+                  "role": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string"
+                  }
+                }
+              },
+              "example": {
+                "name": "Mariam Iskandar",
+                "email": "mariam@example.com",
+                "role": "parent",
+                "password": "example-password"
+              }
+            }
+          }
+        }
+      },
+      "parameters": [
+        {
+          "name": "api",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "example": "{{api}}"
+        }
+      ]
+    },
+    "/{api}/users/4": {
+      "put": {
+        "summary": "Update User",
+        "responses": {},
+        "tags": [
+          "User"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string",
+                    "format": "email"
+                  },
+                  "role": {
+                    "type": "string"
+                  }
+                }
+              },
+              "example": {
+                "name": "David Lee",
+                "email": "davidlee@example.com",
+                "role": "parent"
+              }
+            }
+          }
+        }
+      },
+      "parameters": [
+        {
+          "name": "api",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "example": "{{api}}"
+        }
+      ]
+    },
+    "/{api}/users/delete/4": {
+      "delete": {
+        "summary": "Delete User",
+        "responses": {},
+        "tags": [
+          "User"
+        ]
+      },
+      "parameters": [
+        {
+          "name": "api",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "example": "{{api}}"
+        }
+      ]
+    },
+    "/{api}/parents/4/children": {
+      "post": {
+        "summary": "Assign Child",
+        "responses": {},
+        "tags": [
+          "Parent"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "student_id": {
+                    "type": "integer"
+                  }
+                }
+              },
+              "example": {
+                "student_id": 1
+              }
+            }
+          }
+        }
+      },
+      "parameters": [
+        {
+          "name": "api",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "example": "{{api}}"
+        }
+      ]
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  },
+  "security": [
+    {
+      "BearerAuth": []
+    }
+  ]
+}

@@ -7,6 +7,7 @@ import { ActivitiesService } from '../../services/activities.service';
 import { NotificationService } from '../../services/notification.service';
 import { applyFieldErrors, getErrorMessage } from '../../utils/api-error';
 import { toDateInputValue } from '../../utils/date-input';
+import { ACCEPTED_IMAGE_TYPES, getImageError } from '../../utils/image-file';
 import { FieldErrorComponent } from '../field-error/field-error.component';
 
 interface NewImage {
@@ -14,17 +15,14 @@ interface NewImage {
   previewUrl: string;
 }
 
-// The same limits as the API.
+// The same limit as the API.
 const MAX_IMAGES = 10;
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
-const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 /** Creates an activity, or edits one when the route has an id. */
 @Component({
   selector: 'app-create-activity',
   imports: [TitleCasePipe, ReactiveFormsModule, RouterLink, FieldErrorComponent],
   templateUrl: './create-activity.component.html',
-  styleUrl: './create-activity.component.css'
 })
 export class CreateActivityComponent implements OnInit, OnDestroy {
   private fb = inject(FormBuilder).nonNullable;
@@ -35,7 +33,7 @@ export class CreateActivityComponent implements OnInit, OnDestroy {
 
   readonly categories = ACTIVITY_CATEGORIES;
   readonly maxImages = MAX_IMAGES;
-  readonly acceptedTypes = IMAGE_TYPES.join(',');
+  readonly acceptedTypes = ACCEPTED_IMAGE_TYPES;
 
   /** The activity being edited, or null for a new one. */
   readonly editId = this.idParam === null ? null : Number(this.idParam);
@@ -97,10 +95,9 @@ export class CreateActivityComponent implements OnInit, OnDestroy {
     const input = event.target as HTMLInputElement;
     this.imageError = '';
     for (const file of Array.from(input.files ?? [])) {
-      if (!IMAGE_TYPES.includes(file.type)) {
-        this.imageError = `${file.name} is not a JPG, PNG or WebP image.`;
-      } else if (file.size > MAX_IMAGE_BYTES) {
-        this.imageError = `${file.name} is larger than 5 MB.`;
+      const fileError = getImageError(file);
+      if (fileError) {
+        this.imageError = fileError;
       } else if (this.imageCount >= MAX_IMAGES) {
         this.imageError = `An activity can have at most ${MAX_IMAGES} images.`;
         break;

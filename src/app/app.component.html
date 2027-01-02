@@ -1,19 +1,19 @@
 <ng-template #navLinks>
-  <a routerLink="/home" routerLinkActive="bg-white/30 backdrop-blur-md" class="px-3 py-2 rounded-lg hover:bg-white/20 transition-all duration-300 hover:shadow-xl">Home</a>
+  <a routerLink="/home" routerLinkActive="bg-white/30 backdrop-blur-md" class="nav-link">Home</a>
   @if (authService.isAuthenticated()) {
-    <a routerLink="/activities" routerLinkActive="bg-white/30 backdrop-blur-md" class="px-3 py-2 rounded-lg hover:bg-white/20 transition-all duration-300 hover:shadow-xl">Activities</a>
+    <a routerLink="/activities" routerLinkActive="bg-white/30 backdrop-blur-md" class="nav-link">Activities</a>
   }
-  <a routerLink="/contacts" routerLinkActive="bg-white/30 backdrop-blur-md" class="px-3 py-2 rounded-lg hover:bg-white/20 transition-all duration-300 hover:shadow-xl">Contacts</a>
+  <a routerLink="/contacts" routerLinkActive="bg-white/30 backdrop-blur-md" class="nav-link">Contacts</a>
   @if (authService.isAuthenticated()) {
     @if (authService.hasRole('teacher')) {
-      <a routerLink="/students" routerLinkActive="bg-white/30 backdrop-blur-md" class="px-3 py-2 rounded-lg hover:bg-white/20 transition-all duration-300 hover:shadow-xl">Students</a>
+      <a routerLink="/students" routerLinkActive="bg-white/30 backdrop-blur-md" class="nav-link">Students</a>
     }
-    <a routerLink="/attendance" routerLinkActive="bg-white/30 backdrop-blur-md" class="px-3 py-2 rounded-lg hover:bg-white/20 transition-all duration-300 hover:shadow-xl">Attendance</a>
+    <a routerLink="/attendance" routerLinkActive="bg-white/30 backdrop-blur-md" class="nav-link">Attendance</a>
     @if (authService.hasRole('admin')) {
-      <a routerLink="/logs" routerLinkActive="bg-white/30 backdrop-blur-md" class="px-3 py-2 rounded-lg hover:bg-white/20 transition-all duration-300 hover:shadow-xl">Activity Logs</a>
-      <a routerLink="/registrations" routerLinkActive="bg-white/30 backdrop-blur-md" class="px-3 py-2 rounded-lg hover:bg-white/20 transition-all duration-300 hover:shadow-xl">Registrations</a>
-      <a routerLink="/parents" routerLinkActive="bg-white/30 backdrop-blur-md" class="px-3 py-2 rounded-lg hover:bg-white/20 transition-all duration-300 hover:shadow-xl">Parents</a>
-      <a routerLink="/users" routerLinkActive="bg-white/30 backdrop-blur-md" class="px-3 py-2 rounded-lg hover:bg-white/20 transition-all duration-300 hover:shadow-xl">Users</a>
+      <a routerLink="/logs" routerLinkActive="bg-white/30 backdrop-blur-md" class="nav-link">Activity Logs</a>
+      <a routerLink="/registrations" routerLinkActive="bg-white/30 backdrop-blur-md" class="nav-link">Registrations</a>
+      <a routerLink="/parents" routerLinkActive="bg-white/30 backdrop-blur-md" class="nav-link">Parents</a>
+      <a routerLink="/users" routerLinkActive="bg-white/30 backdrop-blur-md" class="nav-link">Users</a>
     }
   }
 </ng-template>
@@ -21,19 +21,21 @@
 <nav class="bg-gradient-to-r from-blue-500/80 to-blue-700/80 backdrop-blur-md backdrop-saturate-150 text-white shadow-lg border-b border-white/20">
   <div class="container mx-auto px-4">
     <div class="flex items-center justify-between h-16">
-      <div class="flex items-center space-x-8">
-        <div class="flex flex-wrap items-center gap-2">
-          <img src="assets/logo.png" alt="TRE" style="width: 50px; height: 50px;">
-          <a routerLink="/home" class="text-m font-bold"></a>
-        </div>
+      <div class="flex items-center gap-4 2xl:gap-8">
+        <a routerLink="/home" class="shrink-0">
+          <img src="assets/logo.png" alt="TRE home" width="50" height="50" class="h-[50px] w-[50px]">
+        </a>
         <div class="hidden xl:flex space-x-1 whitespace-nowrap">
           <ng-container [ngTemplateOutlet]="navLinks" />
         </div>
       </div>
-      <div class="flex items-center space-x-4">
-        @if (authService.isAuthenticated()) {
-          <a routerLink="/password" class="hidden sm:block max-w-56 text-sm leading-tight text-right px-3 py-1 rounded-lg hover:bg-white/20 transition-all duration-300">
-            <span class="block truncate">Welcome, {{ authService.getCurrentUser()?.name }}</span>
+      <div class="flex items-center gap-2 sm:gap-4">
+        @if (authService.getCurrentUser(); as user) {
+          <a routerLink="/photo" aria-label="My photo" title="My photo" class="rounded-full ring-2 ring-white/50 hover:ring-white transition-all duration-300">
+            <app-avatar [name]="user.name" [photoUrl]="user.photo_url" />
+          </a>
+          <a routerLink="/password" class="hidden sm:block max-w-56 xl:max-w-40 2xl:max-w-56 text-sm leading-tight text-right px-3 py-1 rounded-lg hover:bg-white/20 transition-all duration-300">
+            <span class="block truncate">Welcome, {{ user.name }}</span>
             <span class="block text-xs underline">Change password</span>
           </a>
           <button (click)="logout()" class="bg-white/20 backdrop-blur-md hover:bg-white/30 px-4 py-2 rounded-lg transition-all duration-300 shadow-lg hover:shadow-xl">Logout</button>
@@ -46,7 +48,7 @@
           [attr.aria-expanded]="menuOpen"
           aria-controls="mobile-menu"
           aria-label="Menu"
-          class="xl:hidden px-3 py-2 rounded-lg hover:bg-white/20 transition-all duration-300 text-xl leading-none"
+          class="xl:hidden h-10 w-10 rounded-lg hover:bg-white/20 transition-all duration-300 text-xl leading-none"
         >
           {{ menuOpen ? '✕' : '☰' }}
         </button>
@@ -56,7 +58,7 @@
       <div id="mobile-menu" (click)="closeMenu()" class="xl:hidden flex flex-col gap-1 pb-4">
         <ng-container [ngTemplateOutlet]="navLinks" />
         @if (authService.isAuthenticated()) {
-          <a routerLink="/password" routerLinkActive="bg-white/30 backdrop-blur-md" class="sm:hidden px-3 py-2 rounded-lg hover:bg-white/20 transition-all duration-300 hover:shadow-xl">Change password</a>
+          <a routerLink="/password" routerLinkActive="bg-white/30 backdrop-blur-md" class="sm:hidden nav-link">Change password</a>
         }
       </div>
     }
@@ -77,7 +79,7 @@
   <router-outlet />
 </main>
 
-<footer class="bg-gradient-to-r from-blue-600 to-blue-800 text-white py-8 mt-12">
+<footer class="bg-gradient-to-r from-blue-600 to-blue-800 text-white py-6 sm:py-8">
   <div class="container mx-auto px-4 text-center">
     <p>&copy; 2026 Taska Rebung Emas. All rights reserved.</p>
   </div>

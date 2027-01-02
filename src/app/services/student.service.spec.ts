@@ -36,6 +36,12 @@ describe('StudentService and UserService', () => {
     http.expectOne({ method: 'DELETE', url: `${base}/students/delete/7` });
   });
 
+  it('lets the backend search the students', () => {
+    TestBed.inject(StudentService).getStudents('Nur & Ali').subscribe();
+    const { request } = http.expectOne((req) => req.url === `${base}/students`);
+    expect(request.params.get('search')).toBe('Nur & Ali');
+  });
+
   it('unwraps the updated student', () => {
     let result: unknown;
     TestBed.inject(StudentService).updateStudent(7, student).subscribe((s) => (result = s));
@@ -43,6 +49,28 @@ describe('StudentService and UserService', () => {
       .expectOne({ method: 'PUT', url: `${base}/students/7` })
       .flush({ message: 'ok', data: { id: 7 } });
     expect(result).toEqual({ id: 7 });
+  });
+
+  it('sends a new photo as form data, and clears empty fields', () => {
+    const file = new File(['x'], 'a.jpg', { type: 'image/jpeg' });
+    let result: unknown;
+    TestBed.inject(StudentService)
+      .updateStudent(7, student, { file, removed: false })
+      .subscribe((s) => (result = s.photo_url));
+    const request = http.expectOne({ method: 'POST', url: `${base}/students/7` });
+    const body = request.request.body as FormData;
+    expect(body.get('_method')).toBe('PUT');
+    expect(body.get('photo')).toEqual(file);
+    expect(body.get('student_name')).toBe('Mariam');
+    expect(body.get('address')).toBe('');
+    request.flush({ message: 'ok', data: { id: 7, photo_url: '/api/student-photos/7?signature=x' } });
+    expect(result).toBe(`${environment.baseUrl}/api/student-photos/7?signature=x`);
+  });
+
+  it('asks the API to remove a photo', () => {
+    TestBed.inject(UserService).updateUser(3, { name: 'B' }, { file: null, removed: true }).subscribe();
+    const request = http.expectOne({ method: 'PUT', url: `${base}/users/3` });
+    expect(request.request.body).toEqual({ name: 'B', remove_photo: true });
   });
 
   it('uses the user routes the backend exposes', () => {

@@ -1,16 +1,18 @@
-import { Component } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, ElementRef, Injector, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { RegistrationService } from '../../services/registration.service';
+import { showFirstError } from '../../utils/show-first-error';
 
 @Component({
   selector: 'app-parent-registration',
-  imports: [CommonModule, FormsModule],
+  imports: [FormsModule],
   templateUrl: './parent-registration.component.html',
-  styleUrl: './parent-registration.component.css'
 })
 export class ParentRegistrationComponent {
+  private injector = inject(Injector);
+  private page = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+
   formData = {
     childName: '',
     parentName: '',
@@ -24,7 +26,6 @@ export class ParentRegistrationComponent {
     specialNeeds: ''
   };
 
-  submitted = false;
   success = false;
   error = '';
 
@@ -34,11 +35,11 @@ export class ParentRegistrationComponent {
   ) {}
 
   onSubmit() {
-    this.submitted = true;
     this.error = '';
 
     if (!this.isFormValid()) {
       this.error = 'Please fill in all required fields.';
+      showFirstError(this.page, this.injector);
       return;
     }
 
@@ -59,12 +60,15 @@ export class ParentRegistrationComponent {
     this.registrationService.submitRegistration(registrationData).subscribe({
       next: () => {
         this.success = true;
+        // The message is above the form, and the button below it.
+        window.scrollTo(0, 0);
         setTimeout(() => {
           this.router.navigate(['/']);
         }, 3000);
       },
       error: () => {
         this.error = 'Registration failed. Please try again.';
+        showFirstError(this.page, this.injector);
       }
     });
   }

@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, ElementRef, Injector, OnInit, inject } from '@angular/core';
 import { DatePipe, TitleCasePipe } from '@angular/common';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { UserRole, UserWithChildren } from '../../models/user';
@@ -6,21 +6,27 @@ import { AuthService } from '../../services/auth.service';
 import { NotificationService } from '../../services/notification.service';
 import { UserService } from '../../services/user.service';
 import { applyFieldErrors, getErrorMessage } from '../../utils/api-error';
+import { NO_PHOTO_CHANGE, PhotoChange } from '../../utils/photo';
+import { showFirstError } from '../../utils/show-first-error';
+import { AvatarComponent } from '../avatar/avatar.component';
+import { ConfirmDeleteComponent } from '../confirm-delete/confirm-delete.component';
 import { FieldErrorComponent } from '../field-error/field-error.component';
+import { PhotoFieldComponent } from '../photo-field/photo-field.component';
 
 type FormMode = 'idle' | 'create' | 'edit';
 
 @Component({
   selector: 'app-users',
-  imports: [DatePipe, TitleCasePipe, FormsModule, ReactiveFormsModule, FieldErrorComponent],
+  imports: [DatePipe, TitleCasePipe, FormsModule, ReactiveFormsModule, AvatarComponent, ConfirmDeleteComponent, FieldErrorComponent, PhotoFieldComponent],
   templateUrl: './users.component.html',
-  styleUrl: './users.component.css',
 })
 export class UsersComponent implements OnInit {
   private fb = inject(FormBuilder).nonNullable;
   private userService = inject(UserService);
   private authService = inject(AuthService);
   private notifications = inject(NotificationService);
+  private injector = inject(Injector);
+  private page = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   readonly roles: UserRole[] = ['admin', 'teacher', 'parent'];
 
@@ -36,6 +42,9 @@ export class UsersComponent implements OnInit {
   editingId: number | null = null;
   saving = false;
   error = '';
+  /** The saved photo of the person being edited. */
+  currentPhotoUrl: string | null = null;
+  photoChange: PhotoChange = NO_PHOTO_CHANGE;
 
   deleteTarget: UserWithChildren | null = null;
   deleting = false;
@@ -97,14 +106,20 @@ export class UsersComponent implements OnInit {
   openCreate() {
     this.error = '';
     this.formMode = 'create';
+    this.currentPhotoUrl = null;
+    this.photoChange = NO_PHOTO_CHANGE;
     this.form.reset();
     this.form.controls.role.enable();
     this.form.controls.password.enable();
   }
 
   openEdit(user: UserWithChildren) {
+    // The form is above the list, which may have been scrolled.
+    window.scrollTo(0, 0);
     this.error = '';
     this.formMode = 'edit';
+    this.currentPhotoUrl = user.photo_url ?? null;
+    this.photoChange = NO_PHOTO_CHANGE;
     this.editingId = user.id;
     this.form.reset({ name: user.name, email: user.email, role: user.role });
     this.form.controls.password.disable();
@@ -126,15 +141,16 @@ export class UsersComponent implements OnInit {
     this.error = '';
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      showFirstError(this.page, this.injector);
       return;
     }
 
     const isNew = this.editingId === null;
     const save$ =
       this.editingId === null
-        ? this.userService.addUser(this.form.getRawValue())
+        ? this.userService.addUser(this.form.getRawValue(), this.photoChange)
         : // `value` leaves out the disabled password, and the role when it is disabled.
-          this.userService.updateUser(this.editingId, this.form.value);
+          this.userService.updateUser(this.editingId, this.form.value, this.photoChange);
 
     this.saving = true;
     save$.subscribe({
@@ -152,6 +168,7 @@ export class UsersComponent implements OnInit {
         if (!applyFieldErrors(this.form, err)) {
           this.error = getErrorMessage(err, 'Could not save the user. Please try again.');
         }
+        showFirstError(this.page, this.injector);
       },
     });
   }
@@ -159,12 +176,6 @@ export class UsersComponent implements OnInit {
   askDelete(user: UserWithChildren) {
     this.deleteError = '';
     this.deleteTarget = user;
-  }
-
-  cancelDelete() {
-    if (!this.deleting) {
-      this.deleteTarget = null;
-    }
   }
 
   confirmDelete() {

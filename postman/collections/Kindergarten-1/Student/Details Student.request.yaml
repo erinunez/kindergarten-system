@@ -1,0 +1,5 @@
+$kind: http-request
+name: Details Student
+url: "{{base}}/{{api}}/students/1"
+method: GET
+order: 8000

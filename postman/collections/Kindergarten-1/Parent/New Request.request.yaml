@@ -1,0 +1,11 @@
+$kind: http-request
+name: Assign Child
+url: "{{base}}/{{api}}/parents/4/children"
+method: POST
+body:
+  type: json
+  content: |-
+    {
+      "student_id": 1
+    }
+order: 1000

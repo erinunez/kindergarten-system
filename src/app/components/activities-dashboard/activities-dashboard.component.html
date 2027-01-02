@@ -1,7 +1,7 @@
-<div class="container mx-auto px-4 py-12">
+<div class="page">
   <div class="mb-8">
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4">
-      <h1 class="text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-blue-800">Our Activities</h1>
+      <h1 class="page-title from-blue-600 to-blue-800">Our Activities</h1>
       @if (authService.hasRole('teacher')) {
         <a routerLink="/activities/create" class="bg-gradient-to-r from-blue-500 to-blue-800 hover:from-blue-600 hover:to-blue-800 text-white text-center font-semibold px-6 py-3 rounded-lg transition shadow-lg whitespace-nowrap">
           + Create Activity
@@ -15,7 +15,7 @@
 
   @if (loading) {
     <div class="text-center py-12">
-      <div class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      <div class="spinner"></div>
       <p class="mt-4 text-indigo-700">Loading activities...</p>
     </div>
   } @else if (loadError) {
@@ -24,7 +24,7 @@
       <button type="button" (click)="loadActivities()" class="font-semibold underline">Try again</button>
     </div>
   } @else {
-    <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+    <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
       @for (activity of activities; track activity.id) {
         @let category = getCategoryStyle(activity.category);
         <article class="flex flex-col bg-white rounded-2xl shadow-md overflow-hidden hover:shadow-xl transition border border-blue-100">
@@ -38,7 +38,7 @@
               <span class="absolute bottom-3 right-3 px-3 py-1 rounded-full bg-black/60 text-white text-xs font-medium">{{ activity.images.length }} photos</span>
             }
           </div>
-          <div class="flex flex-col flex-1 p-6">
+          <div class="flex flex-col flex-1 p-5 sm:p-6">
             <div class="flex items-center justify-between gap-3 mb-3">
               <span [class]="'px-3 py-1 rounded-full text-xs font-semibold ' + category.badge">{{ activity.category | titlecase }}</span>
               <span class="text-sm text-right text-slate-500">{{ activity.activity_date | date: 'mediumDate' }}</span>
@@ -48,9 +48,9 @@
             <div class="flex items-center justify-between gap-4 mt-auto pt-4 border-t border-blue-100">
               <button type="button" (click)="detailsTarget = activity" [attr.aria-label]="'Details of ' + activity.title" class="px-5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2">Details</button>
               @if (activity.can_manage) {
-                <div class="flex gap-4">
-                  <a [routerLink]="['/activities', activity.id, 'edit']" [attr.aria-label]="'Edit ' + activity.title" class="text-blue-600 hover:text-blue-800 font-medium">Edit</a>
-                  <button type="button" (click)="askDelete(activity)" [attr.aria-label]="'Delete ' + activity.title" class="text-red-600 hover:text-red-800 font-medium">Delete</button>
+                <div class="flex gap-1">
+                  <a [routerLink]="['/activities', activity.id, 'edit']" [attr.aria-label]="'Edit ' + activity.title" class="row-action text-blue-600 hover:text-blue-800">Edit</a>
+                  <button type="button" (click)="askDelete(activity)" [attr.aria-label]="'Delete ' + activity.title" class="row-action text-red-600 hover:text-red-800">Delete</button>
                 </div>
               }
             </div>
@@ -67,20 +67,14 @@
   }
 
   @if (deleteTarget) {
-    <div class="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4" (click)="cancelDelete()">
-      <div class="bg-white rounded-xl shadow-xl max-w-md w-full p-6 border border-blue-200" role="dialog" aria-modal="true" aria-labelledby="delete-title" (click)="$event.stopPropagation()">
-        <h3 id="delete-title" class="text-lg font-semibold text-indigo-900 mb-2">Delete activity?</h3>
-        <p class="text-indigo-700 text-sm mb-6 break-words">This removes "{{ deleteTarget.title }}" and its images permanently. This cannot be undone.</p>
-        @if (deleteError) {
-          <div class="bg-red-100 border border-red-300 text-red-800 px-4 py-3 rounded-lg mb-4 text-sm" role="alert">{{ deleteError }}</div>
-        }
-        <div class="flex justify-end gap-3">
-          <button type="button" (click)="cancelDelete()" [disabled]="deleting" class="px-4 py-2 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 font-medium">Cancel</button>
-          <button type="button" (click)="confirmDelete()" [disabled]="deleting" class="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white font-medium disabled:opacity-50">
-            {{ deleting ? 'Deleting...' : 'Delete' }}
-          </button>
-        </div>
-      </div>
-    </div>
+    <app-confirm-delete
+      heading="Delete activity?"
+      [deleting]="deleting"
+      [error]="deleteError"
+      (confirmed)="confirmDelete()"
+      (cancelled)="deleteTarget = null"
+    >
+      This removes "{{ deleteTarget.title }}" and its images permanently. This cannot be undone.
+    </app-confirm-delete>
   }
 </div>

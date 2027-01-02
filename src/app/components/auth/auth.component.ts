@@ -10,7 +10,6 @@ import { FieldErrorComponent } from '../field-error/field-error.component';
   selector: 'app-auth',
   imports: [ReactiveFormsModule, FieldErrorComponent],
   templateUrl: './auth.component.html',
-  styleUrl: './auth.component.css'
 })
 export class AuthComponent {
   private fb = inject(FormBuilder).nonNullable;

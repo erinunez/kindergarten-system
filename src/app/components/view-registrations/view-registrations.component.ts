@@ -1,14 +1,12 @@
 import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { TitleCasePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { RegistrationService, RegistrationSubmission } from '../../services/registration.service';
 
 @Component({
   selector: 'app-view-registrations',
-  imports: [CommonModule, FormsModule],
+  imports: [TitleCasePipe, FormsModule],
   templateUrl: './view-registrations.component.html',
-  styleUrl: './view-registrations.component.css'
 })
 export class ViewRegistrationsComponent implements OnInit {
   submissions: RegistrationSubmission[] = [];
@@ -29,7 +27,7 @@ export class ViewRegistrationsComponent implements OnInit {
     });
   }
 
-  getFilteredSubmissions(): RegistrationSubmission[] {
+  get filteredSubmissions(): RegistrationSubmission[] {
     if (this.selectedStatus === 'all') {
       return this.submissions;
     }

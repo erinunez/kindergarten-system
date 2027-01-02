@@ -1,0 +1,8 @@
+workspace:
+  id: ab0f1b8e-15be-489b-82e2-3698422d91e4
+localResources:
+  specs:
+    - ../postman/specs/Kindergarten/Kindergarten.json
+resourceNameMappings:
+  specs:
+    - ../postman/specs/Kindergarten/Kindergarten.json: Kindergarten

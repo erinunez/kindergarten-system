@@ -1,0 +1,112 @@
+<div class="page">
+  <div class="max-w-2xl mx-auto">
+    <h1 class="page-title from-orange-600 to-orange-800 mb-2 text-center">Clock Out</h1>
+    <p class="text-center text-indigo-700 mb-8">When a child is picked up</p>
+
+    @if (loading) {
+      <div class="text-center py-12">
+        <div class="spinner"></div>
+        <p class="mt-4 text-indigo-700">Loading students...</p>
+      </div>
+    } @else if (loadError) {
+      <div class="bg-red-100 border border-red-300 text-red-800 px-4 py-3 rounded-lg flex flex-wrap items-center justify-between gap-3" role="alert">
+        <span>{{ loadError }}</span>
+        <button type="button" (click)="load()" class="font-semibold underline">Try again</button>
+      </div>
+    } @else {
+      @if (error) {
+        <div class="bg-red-100 border border-red-300 text-red-800 px-4 py-3 rounded-lg mb-6" role="alert">{{ error }}</div>
+      }
+
+      <form [formGroup]="form" (ngSubmit)="save()" class="bg-gradient-to-br from-white to-orange-50 rounded-lg shadow-md p-5 sm:p-8 space-y-6 border-2 border-orange-300">
+        <div>
+          <label for="clock-out-date" class="block text-indigo-700 font-semibold mb-2">Date *</label>
+          <input
+            id="clock-out-date"
+            type="date"
+            formControlName="attendance_date"
+            class="input-bold"
+          />
+          <app-field-error [control]="form.controls.attendance_date" label="Date" />
+        </div>
+
+        <div>
+          <label for="clock-out-student" class="block text-indigo-700 font-semibold mb-2">Select Child *</label>
+          @if (recordsLoading) {
+            <p class="text-indigo-700">Loading children...</p>
+          } @else if (children.length === 0) {
+            <p class="text-indigo-700">
+              No child has clocked in on this date.
+              <a routerLink="/attendance/clock-in" class="font-semibold underline">Clock in a child</a>
+            </p>
+          } @else {
+            <app-child-search inputId="clock-out-student" [control]="form.controls.student_id" [children]="children" />
+            <app-field-error [control]="form.controls.student_id" label="Child" />
+            <p class="text-sm text-indigo-600 mt-1">Only children who clocked in. Still here: {{ stillHereCount }}</p>
+          }
+        </div>
+
+        @if (record) {
+          <div class="flex items-center gap-4 bg-white border-2 border-orange-200 rounded-lg p-4 text-sm text-indigo-800">
+            @if (record.photo_url) {
+              <img [src]="record.photo_url" [alt]="'Clock in photo of ' + record.student.student_name" class="h-16 w-16 object-cover rounded-lg border-2 border-blue-200">
+            }
+            <div>
+              <p class="font-semibold">Clocked in at {{ formatTime(record.check_in_time) }} ({{ statusLabels[record.status] }})</p>
+              @if (record.temperature !== null) {
+                <p>Temperature: {{ record.temperature.toFixed(1) }} °C</p>
+              }
+              @if (record.check_out_time) {
+                <p class="text-orange-800 font-semibold">Already clocked out at {{ formatTime(record.check_out_time) }}. Saving changes it.</p>
+              }
+            </div>
+          </div>
+
+          <div>
+            <label for="clock-out-time" class="block text-indigo-700 font-semibold mb-2">Clock Out Time *</label>
+            <input
+              id="clock-out-time"
+              type="time"
+              formControlName="check_out_time"
+              class="input-bold"
+            />
+            <app-field-error [control]="form.controls.check_out_time" label="Clock out time" />
+          </div>
+
+          <label class="flex items-center gap-3 text-indigo-700 font-semibold">
+            <input id="clock-out-early" type="checkbox" formControlName="early_pickup" class="h-5 w-5">
+            Picked up early
+          </label>
+
+          <div>
+            <label for="clock-out-notes" class="block text-indigo-700 font-semibold mb-2">Notes</label>
+            <textarea
+              id="clock-out-notes"
+              formControlName="notes"
+              rows="4"
+              class="input-bold"
+              placeholder="Any additional notes about the pickup..."
+            ></textarea>
+            <app-field-error [control]="form.controls.notes" label="Notes" />
+          </div>
+        }
+
+        <div class="flex flex-col sm:flex-row gap-3 sm:gap-4 pt-4">
+          <button
+            type="submit"
+            [disabled]="saving || recordsLoading || children.length === 0"
+            class="sm:flex-1 bg-gradient-to-r from-orange-600 to-orange-800 hover:from-orange-700 hover:to-orange-800 text-white font-semibold py-3 rounded-lg transition shadow-lg disabled:opacity-50"
+          >
+            {{ saving ? 'Saving...' : 'Clock Out' }}
+          </button>
+          <a
+            routerLink="/attendance"
+            class="sm:flex-1 bg-gradient-to-r from-gray-400 to-gray-500 hover:from-gray-500 hover:to-gray-600 text-white font-semibold py-3 rounded-lg transition shadow-lg text-center"
+          >
+            Cancel
+          </a>
+        </div>
+      </form>
+    }
+  </div>
+</div>

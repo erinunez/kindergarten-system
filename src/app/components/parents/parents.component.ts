@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, ElementRef, Injector, OnInit, inject } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Observable, concat, forkJoin, toArray } from 'rxjs';
@@ -8,22 +8,28 @@ import { NotificationService } from '../../services/notification.service';
 import { StudentService } from '../../services/student.service';
 import { UserService } from '../../services/user.service';
 import { applyFieldErrors, getErrorMessage } from '../../utils/api-error';
+import { NO_PHOTO_CHANGE, PhotoChange } from '../../utils/photo';
+import { showFirstError } from '../../utils/show-first-error';
+import { AvatarComponent } from '../avatar/avatar.component';
+import { ConfirmDeleteComponent } from '../confirm-delete/confirm-delete.component';
 import { FieldErrorComponent } from '../field-error/field-error.component';
+import { PhotoFieldComponent } from '../photo-field/photo-field.component';
 
 type Mode = 'idle' | 'create' | 'edit' | 'children';
 
 /** Parents are users with the "parent" role, linked to students. */
 @Component({
   selector: 'app-parents',
-  imports: [DatePipe, FormsModule, ReactiveFormsModule, FieldErrorComponent],
+  imports: [DatePipe, FormsModule, ReactiveFormsModule, AvatarComponent, ConfirmDeleteComponent, FieldErrorComponent, PhotoFieldComponent],
   templateUrl: './parents.component.html',
-  styleUrl: './parents.component.css',
 })
 export class ParentsComponent implements OnInit {
   private fb = inject(FormBuilder).nonNullable;
   private userService = inject(UserService);
   private studentService = inject(StudentService);
   private notifications = inject(NotificationService);
+  private injector = inject(Injector);
+  private page = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   parents: UserWithChildren[] = [];
   students: Student[] = [];
@@ -38,6 +44,9 @@ export class ParentsComponent implements OnInit {
   selectedId: number | null = null;
   saving = false;
   error = '';
+  /** The saved photo of the person being edited. */
+  currentPhotoUrl: string | null = null;
+  photoChange: PhotoChange = NO_PHOTO_CHANGE;
 
   studentToLink: number | null = null;
 
@@ -103,19 +112,27 @@ export class ParentsComponent implements OnInit {
   openCreate() {
     this.error = '';
     this.mode = 'create';
+    this.currentPhotoUrl = null;
+    this.photoChange = NO_PHOTO_CHANGE;
     this.form.reset();
     this.form.controls.password.enable();
   }
 
   openEdit(parent: UserWithChildren) {
+    // The form is above the list, which may have been scrolled.
+    window.scrollTo(0, 0);
     this.error = '';
     this.mode = 'edit';
+    this.currentPhotoUrl = parent.photo_url ?? null;
+    this.photoChange = NO_PHOTO_CHANGE;
     this.selectedId = parent.id;
     this.form.reset({ name: parent.name, email: parent.email });
     this.form.controls.password.disable();
   }
 
   openChildren(parent: UserWithChildren) {
+    // The form is above the list, which may have been scrolled.
+    window.scrollTo(0, 0);
     this.error = '';
     this.mode = 'children';
     this.selectedId = parent.id;
@@ -132,15 +149,16 @@ export class ParentsComponent implements OnInit {
     this.error = '';
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      showFirstError(this.page, this.injector);
       return;
     }
 
     const isNew = this.selectedId === null;
     const save$ =
       this.selectedId === null
-        ? this.userService.addUser({ ...this.form.getRawValue(), role: 'parent' })
+        ? this.userService.addUser({ ...this.form.getRawValue(), role: 'parent' }, this.photoChange)
         : // `value` leaves out the disabled password.
-          this.userService.updateUser(this.selectedId, this.form.value);
+          this.userService.updateUser(this.selectedId, this.form.value, this.photoChange);
 
     this.saving = true;
     save$.subscribe({
@@ -155,6 +173,7 @@ export class ParentsComponent implements OnInit {
         if (!applyFieldErrors(this.form, err)) {
           this.error = getErrorMessage(err, 'Could not save the parent. Please try again.');
         }
+        showFirstError(this.page, this.injector);
       },
     });
   }
@@ -191,12 +210,6 @@ export class ParentsComponent implements OnInit {
   askDelete(parent: UserWithChildren) {
     this.deleteError = '';
     this.deleteTarget = parent;
-  }
-
-  cancelDelete() {
-    if (!this.deleting) {
-      this.deleteTarget = null;
-    }
   }
 
   confirmDelete() {
